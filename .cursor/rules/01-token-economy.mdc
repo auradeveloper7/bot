@@ -1,0 +1,16 @@
+---
+description: Minimize Cursor token usage while maximizing useful output
+alwaysApply: true
+---
+
+# Token Economy
+
+- Do not explore or index the whole repo.
+- Prefer opening a single known path over search when the path is known.
+- Prefer `rg`/grep with tight patterns and path limits over broad listing.
+- Do not re-read unchanged files already in context.
+- Do not summarize the entire codebase unless the user asks.
+- Keep responses short; report only what the user needs.
+- Prefer patching existing files over rewriting large files.
+- Skip installing packages, scaffolding frameworks, or generating docs unless the task requires it.
+- When blocked, ask one precise question instead of speculative multi-file exploration.

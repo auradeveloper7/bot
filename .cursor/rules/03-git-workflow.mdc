@@ -1,0 +1,21 @@
+---
+description: Git, branch, save-version, and dual-developer workflow
+alwaysApply: true
+---
+
+# Git Workflow
+
+- One branch per task: `task/TASK-XXX-short-slug`.
+- Do not commit unless the user explicitly asks, or the user says «تا اینجا ذخیره کن» and preflight passes.
+- Never commit `.env`, secrets, tokens, passwords, credentials, or private keys.
+- Two locals + one GitHub remote; pull/rebase before continuing shared branches when needed.
+- Prefer small, task-scoped commits with clear why-focused messages.
+
+## «تا اینجا ذخیره کن» preflight
+
+1. Check working tree and conflict state.
+2. Run only task-related tests; all must pass.
+3. Scan staged/unstaged set for sensitive files.
+4. If conflict, failing tests, or sensitive files → **stop**: no push, no version tag.
+5. If clean → commit (if needed), push, then create version tag.
+6. Update `AGENT_HANDOFF.md` / status brain files as required for the save point.

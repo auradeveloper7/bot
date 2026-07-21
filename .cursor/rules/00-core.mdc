@@ -1,0 +1,27 @@
+---
+description: Core operating rules for all Cursor agents on this project
+alwaysApply: true
+---
+
+# Core Rules
+
+1. Maximize output per Cursor token. Prefer targeted reads and minimal diffs.
+2. Never scan the full repository. Open only files required for the active task.
+3. Read and change only files listed in the active task's Allowed Files.
+4. No drive-by refactors, unsolicited improvements, or out-of-scope edits.
+5. Run only tests related to the active task first.
+6. One branch per task. Never mix tasks on the same branch.
+7. V1: each seller account has exactly one shop.
+8. V1: each shop has exactly one bot token.
+9. Shop is delivered only inside Telegram Mini App.
+10. Templates control appearance only; capabilities are independent.
+11. Out of V1: ad network, web version, custom domain, mobile app, AI, third-party plugins.
+12. Never commit secrets, tokens, passwords, or `.env` files.
+13. A decision is official only if recorded in `.project-brain/`.
+14. Update `AGENT_HANDOFF.md` only on agent switch, mid-task pause, or save-version.
+15. On "تا اینجا ذخیره کن": verify status, tests, and sensitive files; commit/push/tag only if clean.
+16. Stop push and tag if conflict, failing tests, or sensitive files exist.
+17. Two developers, two local machines, one shared GitHub remote.
+18. Tasks are numbered, independent, and max one working day each.
+19. Normal task prompt may be only: `Do TASK-XXX.`
+20. New agents read handoff files only when the user explicitly instructs them to.

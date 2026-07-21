@@ -1,0 +1,16 @@
+---
+description: Enforce strict per-task file and change scope
+alwaysApply: true
+---
+
+# Task Scope
+
+- Active task is defined only by `.project-brain/ACTIVE_TASK.md` and `tasks/TASK-XXX.md`.
+- Allowed Files is the exclusive read/write boundary for the task.
+- Forbidden Changes must never be violated, even for "quick fixes".
+- Do not rename, move, or delete files outside Allowed Files.
+- Do not introduce new dependencies unless Allowed Files / Acceptance Criteria require it.
+- Do not expand V1 scope beyond `.project-brain/V1_SCOPE.md`.
+- If work needs files outside Allowed Files, stop and ask; do not expand scope silently.
+- Acceptance Criteria define done; Completion Report must be filled when the task finishes.
+- Default task prompt: `Do TASK-XXX.` — agent loads only that task and related brain files when instructed.

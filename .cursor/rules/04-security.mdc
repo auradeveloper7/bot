@@ -1,0 +1,14 @@
+---
+description: Security and secret-handling rules
+alwaysApply: true
+---
+
+# Security
+
+- Never commit secrets, API tokens, bot tokens, passwords, private keys, or `.env`.
+- Never print full secrets in chat, logs, or Completion Reports.
+- Prefer environment variables and ignored local config for credentials.
+- Do not add real production credentials to examples; use placeholders only.
+- Treat Telegram bot tokens and payment gateway keys as secrets.
+- If a secret appears in the working tree, unstage it, ensure it is ignored, and warn the user.
+- Do not invent auth bypasses, debug backdoors, or insecure defaults "for local speed".
