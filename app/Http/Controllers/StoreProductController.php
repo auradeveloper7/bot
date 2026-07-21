@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Catalog\ProductCatalogService;
+use App\Catalog\ProductImageService;
 use App\Http\Requests\StoreProductRequest;
 use App\Http\Requests\UpdateProductRequest;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -15,6 +17,7 @@ class StoreProductController extends Controller
 {
     public function __construct(
         private readonly ProductCatalogService $catalog,
+        private readonly ProductImageService $images,
     ) {}
 
     public function index(Request $request): Response
@@ -44,7 +47,24 @@ class StoreProductController extends Controller
 
     public function store(StoreProductRequest $request): RedirectResponse
     {
-        $product = $this->catalog->create($request->user(), $request->productInput());
+        $user = $request->user();
+
+        $product = DB::transaction(function () use ($request, $user) {
+            $product = $this->catalog->create($user, $request->productInput());
+
+            if ($request->hasGalleryInput()) {
+                $this->images->syncFromForm(
+                    $user,
+                    $product,
+                    $request->newImages(),
+                    $request->removeImageIds(),
+                    $request->imageOrder(),
+                    $request->primaryImageKey(),
+                );
+            }
+
+            return $product->fresh(['category', 'images']);
+        });
 
         return redirect()
             ->route('store.products.show', $product)
@@ -79,8 +99,25 @@ class StoreProductController extends Controller
 
     public function update(UpdateProductRequest $request, Product $product): RedirectResponse
     {
-        $resolved = $this->catalog->findForActor($request->user(), $product->id);
-        $updated = $this->catalog->update($request->user(), $resolved, $request->productInput());
+        $user = $request->user();
+        $resolved = $this->catalog->findForActor($user, $product->id);
+
+        $updated = DB::transaction(function () use ($request, $user, $resolved) {
+            $updated = $this->catalog->update($user, $resolved, $request->productInput());
+
+            if ($request->hasGalleryInput()) {
+                $this->images->syncFromForm(
+                    $user,
+                    $updated,
+                    $request->newImages(),
+                    $request->removeImageIds(),
+                    $request->imageOrder(),
+                    $request->primaryImageKey(),
+                );
+            }
+
+            return $updated->fresh(['category', 'images']);
+        });
 
         return redirect()
             ->route('store.products.show', $updated)

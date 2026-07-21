@@ -2,9 +2,16 @@ import MiniAppStorefrontLayout, {
     StorefrontAppearance,
     StorefrontStore,
 } from '@/Layouts/MiniAppStorefrontLayout';
+import ProductGallery from '@/Components/ProductGallery';
 import { useI18n } from '@/i18n';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
+
+type ProductImage = {
+    id: number;
+    url: string;
+    is_primary?: boolean;
+};
 
 type Product = {
     product_id: number;
@@ -16,6 +23,7 @@ type Product = {
     currency: string;
     product_type: string;
     in_stock: boolean;
+    images?: ProductImage[];
 };
 
 export default function Product({
@@ -41,7 +49,8 @@ export default function Product({
     return (
         <MiniAppStorefrontLayout store={store} appearance={appearance}>
             <Head title={product.name} />
-            <h2 className="text-xl font-semibold">{product.name}</h2>
+            <ProductGallery images={product.images ?? []} alt={product.name} />
+            <h2 className="mt-4 text-xl font-semibold">{product.name}</h2>
             <p className="mt-1 text-sm opacity-70">{enumLabel(product.product_type)}</p>
             {appearance.product_grid.show_price && (
                 <p

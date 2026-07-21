@@ -31,6 +31,7 @@ use App\Http\Controllers\StoreOrderController;
 use App\Http\Controllers\StoreOrderPaymentController;
 use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreProductFileController;
+use App\Http\Controllers\StoreProductImageController;
 use App\Http\Controllers\StoreSettingsController;
 use App\Http\Controllers\StoreShippingController;
 use App\Http\Controllers\NotificationController;
@@ -145,6 +146,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::post('/store/products/{product}/files/{file}/replace', [StoreProductFileController::class, 'replace'])->name('store.products.files.replace');
     Route::delete('/store/products/{product}/files/{file}', [StoreProductFileController::class, 'destroy'])->name('store.products.files.destroy');
     Route::get('/store/products/{product}/files/{file}/download', [StoreProductFileController::class, 'download'])->name('store.products.files.download');
+
+    Route::get('/store/products/{product}/images', [StoreProductImageController::class, 'index'])->name('store.products.images.index');
+    Route::post('/store/products/{product}/images', [StoreProductImageController::class, 'store'])->name('store.products.images.store');
+    Route::post('/store/products/{product}/images/reorder', [StoreProductImageController::class, 'reorder'])->name('store.products.images.reorder');
+    Route::post('/store/products/{product}/images/{image}/primary', [StoreProductImageController::class, 'setPrimary'])->name('store.products.images.primary');
+    Route::delete('/store/products/{product}/images/{image}', [StoreProductImageController::class, 'destroy'])->name('store.products.images.destroy');
 
     Route::get('/store/orders', [StoreOrderController::class, 'index'])->name('store.orders.index');
     Route::get('/store/orders/{order}', [StoreOrderController::class, 'show'])->name('store.orders.show');

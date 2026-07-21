@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { ProductThumb } from '@/Components/ProductThumb';
 import { useI18n } from '@/i18n';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { PageProps } from '@/types';
@@ -12,6 +13,7 @@ type ProductItem = {
     product_type: string;
     base_price: number;
     currency: string;
+    primary_image_url?: string | null;
 };
 
 export default function Index({
@@ -47,6 +49,9 @@ export default function Index({
                             <thead className="bg-gray-50">
                                 <tr>
                                     <th className="px-4 py-3 text-left font-medium text-gray-500">
+                                        {t('products.imagesTitle')}
+                                    </th>
+                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
                                         {t('common.name')}
                                     </th>
                                     <th className="px-4 py-3 text-left font-medium text-gray-500">
@@ -64,7 +69,7 @@ export default function Index({
                                 {products.length === 0 ? (
                                     <tr>
                                         <td
-                                            colSpan={4}
+                                            colSpan={5}
                                             className="px-4 py-6 text-gray-500"
                                         >
                                             {t('products.noProducts')}
@@ -73,6 +78,15 @@ export default function Index({
                                 ) : (
                                     products.map((product) => (
                                         <tr key={product.id}>
+                                            <td className="px-4 py-3">
+                                                <ProductThumb
+                                                    image={
+                                                        product.primary_image_url
+                                                    }
+                                                    alt={product.name}
+                                                    className="h-12 w-12 rounded object-cover"
+                                                />
+                                            </td>
                                             <td className="px-4 py-3">
                                                 <Link
                                                     href={route(
@@ -85,13 +99,24 @@ export default function Index({
                                                 </Link>
                                             </td>
                                             <td className="px-4 py-3 text-gray-600">
-                                                {t(`enums.${product.product_type}`) === `enums.${product.product_type}` ? product.product_type : t(`enums.${product.product_type}`)}
+                                                {t(`enums.${product.product_type}`) ===
+                                                `enums.${product.product_type}`
+                                                    ? product.product_type
+                                                    : t(
+                                                          `enums.${product.product_type}`,
+                                                      )}
                                             </td>
                                             <td className="px-4 py-3 text-gray-600">
-                                                {formatCurrency(product.base_price, product.currency)}
+                                                {formatCurrency(
+                                                    product.base_price,
+                                                    product.currency,
+                                                )}
                                             </td>
                                             <td className="px-4 py-3 text-gray-600">
-                                                {t(`enums.${product.status}`) === `enums.${product.status}` ? product.status : t(`enums.${product.status}`)}
+                                                {t(`enums.${product.status}`) ===
+                                                `enums.${product.status}`
+                                                    ? product.status
+                                                    : t(`enums.${product.status}`)}
                                             </td>
                                         </tr>
                                     ))

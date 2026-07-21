@@ -1,8 +1,15 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import ProductGallery from '@/Components/ProductGallery';
 import { useI18n } from '@/i18n';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { PageProps } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
+
+type ProductImage = {
+    id: number;
+    url: string;
+    is_primary: boolean;
+};
 
 type Product = {
     id: number;
@@ -20,6 +27,7 @@ type Product = {
     stock_mode: string;
     stock_quantity: number | null;
     published_at: string | null;
+    images?: ProductImage[];
 };
 
 export default function Show({
@@ -85,6 +93,10 @@ export default function Show({
                     )}
 
                     <div className="space-y-4 bg-white p-6 shadow sm:rounded-lg">
+                        <ProductGallery
+                            images={product.images ?? []}
+                            alt={product.name}
+                        />
                         <dl className="grid gap-3 text-sm sm:grid-cols-2">
                             <div>
                                 <dt className="text-gray-500">{t('common.slug')}</dt>

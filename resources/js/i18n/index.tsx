@@ -212,9 +212,13 @@ const translations: Record<Locale, TranslationTree> = {
             createTitle: 'ایجاد محصول',
             editTitle: 'ویرایش محصول',
             manageFiles: 'مدیریت فایل‌ها',
+            manageImages: 'مدیریت تصاویر',
             filesTitle: 'فایل‌ها',
+            imagesTitle: 'تصاویر محصول',
             noProducts: 'هنوز محصولی ثبت نشده است.',
             noFiles: 'هنوز فایلی ثبت نشده است.',
+            noImages: 'هنوز تصویری ثبت نشده است.',
+            noImage: 'بدون تصویر',
             productType: 'نوع محصول',
             structure: 'ساختار',
             basePriceMinor: 'قیمت پایه (واحد کوچک)',
@@ -223,8 +227,37 @@ const translations: Record<Locale, TranslationTree> = {
             stockMode: 'حالت موجودی',
             stockQty: 'تعداد موجودی',
             uploadFile: 'بارگذاری فایل',
+            uploadImages: 'بارگذاری تصاویر',
+            imagesRules: 'حداکثر ۱۰ تصویر، هر کدام حداکثر ۵ مگابایت، فقط JPEG/PNG/WebP.',
+            imagesAfterCreate: 'پس از ایجاد محصول می‌توانید تصاویر گالری را اضافه کنید.',
+            slugAutoHint: 'اسلاگ به‌صورت خودکار از نام ساخته می‌شود.',
+            slugManualHint: 'اسلاگ به‌صورت دستی قفل شده و دیگر خودکار تغییر نمی‌کند.',
+            primary: 'اصلی',
+            setPrimary: 'تنظیم به‌عنوان اصلی',
+            moveEarlier: 'جلوتر',
+            moveLater: 'عقب‌تر',
+            galleryThumb: 'تصویر :n',
             size: 'حجم',
             stock: 'موجودی',
+            tabs: {
+                general: 'عمومی',
+                images: 'تصاویر',
+                pricing: 'قیمت‌گذاری',
+                inventory: 'موجودی',
+                shipping: 'ارسال',
+                settings: 'تنظیمات',
+            },
+            previewTitle: 'پیش‌نمایش زنده',
+            previewUntitled: 'محصول بدون نام',
+            previewInStock: 'موجود',
+            previewInStockCount: 'موجود (:count)',
+            previewOutOfStock: 'ناموجود',
+            addImages: 'افزودن تصاویر',
+            selectedImages: ':count / 10 تصویر انتخاب شده',
+            removeSelected: 'حذف',
+            requiresShipping: 'نیاز به ارسال فیزیکی',
+            sortOrder: 'ترتیب نمایش',
+            variableUnavailable: 'در V1 در دسترس نیست',
         },
         dashboard: {
             title: 'داشبورد',
@@ -661,9 +694,13 @@ const translations: Record<Locale, TranslationTree> = {
             createTitle: 'Create Product',
             editTitle: 'Edit Product',
             manageFiles: 'Manage files',
+            manageImages: 'Manage images',
             filesTitle: 'Files',
+            imagesTitle: 'Product images',
             noProducts: 'No products yet.',
             noFiles: 'No files yet.',
+            noImages: 'No images yet.',
+            noImage: 'No image',
             productType: 'Product type',
             structure: 'Structure',
             basePriceMinor: 'Base price (minor units)',
@@ -672,8 +709,37 @@ const translations: Record<Locale, TranslationTree> = {
             stockMode: 'Stock mode',
             stockQty: 'Stock qty',
             uploadFile: 'Upload file',
+            uploadImages: 'Upload images',
+            imagesRules: 'Up to 10 images, 5 MB each, JPEG/PNG/WebP only.',
+            imagesAfterCreate: 'You can add gallery images after the product is created.',
+            slugAutoHint: 'Slug is generated automatically from the name.',
+            slugManualHint: 'Slug is locked to your manual edits and will not auto-update.',
+            primary: 'Primary',
+            setPrimary: 'Set as primary',
+            moveEarlier: 'Earlier',
+            moveLater: 'Later',
+            galleryThumb: 'Image :n',
             size: 'Size',
             stock: 'Stock',
+            tabs: {
+                general: 'General',
+                images: 'Images',
+                pricing: 'Pricing',
+                inventory: 'Inventory',
+                shipping: 'Shipping',
+                settings: 'Settings',
+            },
+            previewTitle: 'Live preview',
+            previewUntitled: 'Untitled product',
+            previewInStock: 'In stock',
+            previewInStockCount: 'In stock (:count)',
+            previewOutOfStock: 'Out of stock',
+            addImages: 'Add images',
+            selectedImages: ':count / 10 images selected',
+            removeSelected: 'Remove',
+            requiresShipping: 'Requires physical shipping',
+            sortOrder: 'Display order',
+            variableUnavailable: 'unavailable in V1',
         },
         dashboard: {
             title: 'Dashboard',
@@ -1036,6 +1102,15 @@ export function I18nProvider({ children }: PropsWithChildren) {
                     .replace('The currency field', 'فیلد ارز')
                     .replace('The category id field', 'فیلد دسته‌بندی')
                     .replace('The code field', 'فیلد کد')
+                    .replace('The images field', 'فیلد تصاویر')
+                    .replace('Product images must be JPEG, PNG, or WebP.', 'تصاویر محصول باید JPEG، PNG یا WebP باشند.')
+                    .replace('Each product image must be at most 5 MB.', 'هر تصویر محصول حداکثر ۵ مگابایت مجاز است.')
+                    .replace('A product may have at most 10 images.', 'هر محصول حداکثر ۱۰ تصویر می‌تواند داشته باشد.')
+                    .replace('Select at least one image to upload.', 'حداقل یک تصویر برای بارگذاری انتخاب کنید.')
+                    .replace('Uploaded file is not a valid image.', 'فایل بارگذاری‌شده تصویر معتبر نیست.')
+                    .replace('Image MIME type does not match an allowed image format.', 'نوع MIME تصویر با قالب مجاز مطابقت ندارد.')
+                    .replace('Image MIME type does not match file contents.', 'نوع MIME تصویر با محتوای فایل مطابقت ندارد.')
+                    .replace('Image order must include every image for this product exactly once.', 'ترتیب تصاویر باید همه تصاویر این محصول را دقیقاً یک‌بار شامل شود.')
                     .replace(' is required.', ' الزامی است.')
                     .replace(' must be a string.', ' باید متن باشد.')
                     .replace(' must be an integer.', ' باید عدد صحیح باشد.')

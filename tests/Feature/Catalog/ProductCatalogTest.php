@@ -132,20 +132,17 @@ class ProductCatalogTest extends TestCase
             'stock_mode' => 'unlimited',
         ]);
 
-        try {
-            $this->catalog->create($ownerA, [
-                'name' => 'Dup',
-                'slug' => 'shared-slug',
-                'product_type' => 'physical',
-                'product_structure' => 'simple',
-                'base_price' => 1,
-                'currency' => 'IRR',
-                'stock_mode' => 'unlimited',
-            ]);
-            $this->fail('Expected ValidationException');
-        } catch (ValidationException $e) {
-            $this->assertArrayHasKey('slug', $e->errors());
-        }
+        $duplicate = $this->catalog->create($ownerA, [
+            'name' => 'Dup',
+            'slug' => 'shared-slug',
+            'product_type' => 'physical',
+            'product_structure' => 'simple',
+            'base_price' => 1,
+            'currency' => 'IRR',
+            'stock_mode' => 'unlimited',
+        ]);
+
+        $this->assertSame('shared-slug-2', $duplicate->slug);
     }
 
     public function test_product_count_limit_via_business_rules(): void

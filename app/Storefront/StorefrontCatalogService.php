@@ -26,6 +26,7 @@ final class StorefrontCatalogService
     public function listPublished(Store $store): Collection
     {
         return Product::query()
+            ->with('images')
             ->where('store_id', $store->id)
             ->where('status', ProductStatus::Published)
             ->where('product_structure', ProductStructure::Simple)
@@ -43,6 +44,7 @@ final class StorefrontCatalogService
     public function findPublished(Store $store, string $productSlug): array
     {
         $product = Product::query()
+            ->with('images')
             ->where('store_id', $store->id)
             ->where('slug', $productSlug)
             ->where('status', ProductStatus::Published)
@@ -90,6 +92,13 @@ final class StorefrontCatalogService
      */
     private function toSafePayload(Product $product): array
     {
+        $images = $product->relationLoaded('images')
+            ? $product->images->map->toSafePayload()->values()->all()
+            : [];
+
+        $primary = collect($images)->firstWhere('is_primary', true)
+            ?? ($images[0] ?? null);
+
         return [
             'slug' => $product->slug,
             'name' => $product->name,
@@ -103,6 +112,8 @@ final class StorefrontCatalogService
             'in_stock' => $product->stock_mode?->value === 'unlimited'
                 || ((int) ($product->stock_quantity ?? 0) > 0),
             'product_id' => $product->id,
+            'primary_image_url' => is_array($primary) ? ($primary['url'] ?? null) : null,
+            'images' => $images,
         ];
     }
 }

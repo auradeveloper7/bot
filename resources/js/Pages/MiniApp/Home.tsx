@@ -2,6 +2,7 @@ import MiniAppStorefrontLayout, {
     StorefrontAppearance,
     StorefrontStore,
 } from '@/Layouts/MiniAppStorefrontLayout';
+import { ProductThumb } from '@/Components/ProductThumb';
 import { useI18n } from '@/i18n';
 import { Head, Link } from '@inertiajs/react';
 
@@ -11,6 +12,7 @@ type Product = {
     base_price: number;
     currency: string;
     short_description: string | null;
+    primary_image_url?: string | null;
 };
 
 export default function Home({
@@ -29,7 +31,9 @@ export default function Home({
             {store.description ? (
                 <p className="mb-4 text-sm opacity-80">{store.description}</p>
             ) : (
-                <p className="mb-4 text-sm opacity-60">{t('miniapp.welcomeToStore', { store: store.name })}</p>
+                <p className="mb-4 text-sm opacity-60">
+                    {t('miniapp.welcomeToStore', { store: store.name })}
+                </p>
             )}
             <h2 className="mb-3 text-lg font-semibold">{t('miniapp.featured')}</h2>
             {featured.length === 0 ? (
@@ -76,6 +80,11 @@ export default function Home({
                                         : '#ffffffaa',
                             }}
                         >
+                            <ProductThumb
+                                image={p.primary_image_url}
+                                alt={p.name}
+                                className="mb-2 h-28 w-full rounded object-cover"
+                            />
                             <div className="text-sm font-medium">{p.name}</div>
                             {appearance.product_grid.show_price && (
                                 <div

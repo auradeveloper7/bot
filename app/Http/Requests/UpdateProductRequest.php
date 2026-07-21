@@ -5,11 +5,13 @@ namespace App\Http\Requests;
 use App\Enums\ProductStructure;
 use App\Enums\ProductType;
 use App\Enums\StockMode;
+use App\Http\Requests\Concerns\ValidatesProductGalleryInput;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class UpdateProductRequest extends FormRequest
 {
+    use ValidatesProductGalleryInput;
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -22,7 +24,7 @@ class UpdateProductRequest extends FormRequest
     {
         return [
             'name' => ['sometimes', 'string', 'max:180'],
-            'slug' => ['sometimes', 'string', 'max:180', 'alpha_dash'],
+            'slug' => ['sometimes', 'nullable', 'string', 'max:180', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/'],
             'short_description' => ['sometimes', 'nullable', 'string', 'max:500'],
             'description' => ['sometimes', 'nullable', 'string', 'max:20000'],
             'category_id' => ['sometimes', 'nullable', 'integer'],
@@ -35,6 +37,8 @@ class UpdateProductRequest extends FormRequest
             'stock_mode' => ['sometimes', Rule::enum(StockMode::class)],
             'stock_quantity' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'sort_order' => ['sometimes', 'integer', 'min:0'],
+            'requires_shipping' => ['sometimes', 'boolean'],
+            ...$this->galleryRules(),
         ];
     }
 
@@ -58,6 +62,7 @@ class UpdateProductRequest extends FormRequest
             'stock_mode',
             'stock_quantity',
             'sort_order',
+            'requires_shipping',
         ]);
     }
 }

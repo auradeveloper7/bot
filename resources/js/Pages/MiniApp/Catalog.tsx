@@ -2,6 +2,7 @@ import MiniAppStorefrontLayout, {
     StorefrontAppearance,
     StorefrontStore,
 } from '@/Layouts/MiniAppStorefrontLayout';
+import { ProductThumb } from '@/Components/ProductThumb';
 import { useI18n } from '@/i18n';
 import { Head, Link } from '@inertiajs/react';
 
@@ -12,6 +13,7 @@ type Product = {
     currency: string;
     short_description: string | null;
     product_type: string;
+    primary_image_url?: string | null;
 };
 
 export default function Catalog({
@@ -57,6 +59,11 @@ export default function Catalog({
                                 backgroundColor: '#ffffffaa',
                             }}
                         >
+                            <ProductThumb
+                                image={p.primary_image_url}
+                                alt={p.name}
+                                className="mb-2 h-28 w-full rounded object-cover"
+                            />
                             <div className="text-sm font-medium">{p.name}</div>
                             <div className="text-xs opacity-70">
                                 {enumLabel(p.product_type)}

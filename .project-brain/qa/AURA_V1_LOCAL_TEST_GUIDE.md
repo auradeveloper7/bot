@@ -152,13 +152,19 @@ Base URL for this guide: **http://127.0.0.1:8005**
 
 1. Log in as `qa-owner@local.test`.  
 2. Open http://127.0.0.1:8005/store/products  
-   **Expected:** QA Physical Mug and QA Digital Guide listed as published.
-3. Open digital product → **Files**  
-   **Expected:** `qa-sample-guide.pdf` attached (private storage).
-4. Open http://127.0.0.1:8005/store/features/active  
+   **Expected:** QA Physical Mug and QA Digital Guide listed as published; primary thumbnail or placeholder shown.
+3. Create a product with a Persian name (e.g. `چای سبز`) without typing a slug.  
+   **Expected:** Slug auto-fills with a Latin slug (e.g. `chay-sbz`); editing the slug locks auto-update.
+4. Open any product → **Manage images** → upload 2 JPEG/PNG/WebP files under 5 MB.  
+   **Expected:** Thumbnails appear; first image is primary; reorder / set primary / delete work.
+5. Open digital product → **Files**  
+   **Expected:** `qa-sample-guide.pdf` attached (private storage). Gallery images remain separate from digital files.
+6. Open http://127.0.0.1:8005/store/features/active  
    **Expected:** Digital Delivery active; free features visible in catalog.
-5. Open http://127.0.0.1:8005/store/templates/current  
+7. Open http://127.0.0.1:8005/store/templates/current  
    **Expected:** Aura Classic template assigned.
+8. In Mini App catalog/product pages, confirm primary image / gallery and placeholder when empty.  
+   **Expected:** Safe public URLs only; no filesystem paths.
 
 ### 4. Store admin — operational access
 

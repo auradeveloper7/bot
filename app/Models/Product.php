@@ -75,6 +75,11 @@ class Product extends Model
         return $this->hasMany(DigitalProductFile::class);
     }
 
+    public function images(): HasMany
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function cartItems(): HasMany
     {
         return $this->hasMany(CartItem::class);
@@ -95,6 +100,13 @@ class Product extends Model
      */
     public function toPayload(): array
     {
+        $images = $this->relationLoaded('images')
+            ? $this->images->map->toSafePayload()->values()->all()
+            : [];
+
+        $primary = collect($images)->firstWhere('is_primary', true)
+            ?? ($images[0] ?? null);
+
         return [
             'id' => $this->id,
             'store_id' => $this->store_id,
@@ -116,6 +128,8 @@ class Product extends Model
             'requires_shipping' => (bool) $this->requires_shipping,
             'sort_order' => $this->sort_order,
             'published_at' => $this->published_at?->toIso8601String(),
+            'primary_image_url' => is_array($primary) ? ($primary['url'] ?? null) : null,
+            'images' => $images,
         ];
     }
 }

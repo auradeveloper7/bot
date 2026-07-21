@@ -57,6 +57,12 @@ class ProductPolicy
         return $this->canManageProducts($user, $product->store);
     }
 
+    /** Upload/reorder/delete gallery images — same as product management. */
+    public function manageImages(User $user, Product $product): bool
+    {
+        return $this->canManageProducts($user, $product->store);
+    }
+
     /** Archive is a restricted store-level decision — owner only (platform via before). */
     public function archive(User $user, Product $product): bool
     {

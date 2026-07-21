@@ -55,7 +55,7 @@ final class ProductCatalogService
         $store = $this->resolveCurrentStore($actor);
 
         return Product::query()
-            ->with('category')
+            ->with(['category', 'images'])
             ->where('store_id', $store->id)
             ->orderBy('sort_order')
             ->orderByDesc('id')
@@ -66,7 +66,7 @@ final class ProductCatalogService
     {
         $store = $this->resolveCurrentStore($actor);
         $product = Product::query()
-            ->with('category')
+            ->with(['category', 'images'])
             ->where('store_id', $store->id)
             ->whereKey($productId)
             ->first();
@@ -125,7 +125,7 @@ final class ProductCatalogService
                 'store_id' => $store->id,
                 'status' => ProductStatus::Draft,
                 'published_at' => null,
-            ]))->load('category');
+            ]))->load(['category', 'images']);
         } catch (QueryException $e) {
             $this->rethrowUnique($e);
             throw $e;
@@ -158,7 +158,7 @@ final class ProductCatalogService
             // Status transitions only via publish/hide/archive.
             $product->save();
 
-            return $product->refresh()->load('category');
+            return $product->refresh()->load(['category', 'images']);
         } catch (QueryException $e) {
             $this->rethrowUnique($e);
             throw $e;
@@ -190,7 +190,7 @@ final class ProductCatalogService
         $product->published_at = $product->published_at ?? now();
         $product->save();
 
-        return $product->refresh()->load('category');
+        return $product->refresh()->load(['category', 'images']);
     }
 
     public function hide(User $actor, Product $product): Product
@@ -211,7 +211,7 @@ final class ProductCatalogService
         $product->status = ProductStatus::Hidden;
         $product->save();
 
-        return $product->refresh()->load('category');
+        return $product->refresh()->load(['category', 'images']);
     }
 
     public function archive(User $actor, Product $product): Product
@@ -226,7 +226,7 @@ final class ProductCatalogService
         $product->status = ProductStatus::Archived;
         $product->save();
 
-        return $product->refresh()->load('category');
+        return $product->refresh()->load(['category', 'images']);
     }
 
     /**
@@ -269,13 +269,16 @@ final class ProductCatalogService
             throw ValidationException::withMessages(['name' => 'Product name is required.']);
         }
 
-        if (array_key_exists('slug', $input) || isset($payload['name'])) {
-            $slugSource = array_key_exists('slug', $input) ? (string) $input['slug'] : (string) ($payload['name'] ?? $existing?->name);
-            $payload['slug'] = Str::slug($slugSource);
-            if ($payload['slug'] === '') {
-                throw ValidationException::withMessages(['slug' => 'Product slug is required.']);
-            }
-            $this->assertProductSlugAvailable($store, $payload['slug'], $existing?->id);
+        if (array_key_exists('slug', $input) || isset($payload['name']) || $existing === null) {
+            $providedSlug = array_key_exists('slug', $input) ? trim((string) $input['slug']) : '';
+            $slugSource = $providedSlug !== ''
+                ? $providedSlug
+                : (string) ($payload['name'] ?? $existing?->name ?? '');
+            $payload['slug'] = ProductSlug::uniqueForStore(
+                $store,
+                $slugSource,
+                $existing?->id,
+            );
         }
 
         foreach (['short_description', 'description'] as $field) {
@@ -462,17 +465,6 @@ final class ProductCatalogService
         }
         if ($query->exists()) {
             throw ValidationException::withMessages(['slug' => 'This category slug is already taken.']);
-        }
-    }
-
-    private function assertProductSlugAvailable(Store $store, string $slug, ?int $ignoreId = null): void
-    {
-        $query = Product::query()->where('store_id', $store->id)->where('slug', $slug);
-        if ($ignoreId !== null) {
-            $query->whereKeyNot($ignoreId);
-        }
-        if ($query->exists()) {
-            throw ValidationException::withMessages(['slug' => 'This product slug is already taken.']);
         }
     }
 
