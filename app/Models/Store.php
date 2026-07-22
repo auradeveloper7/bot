@@ -27,8 +27,11 @@ class Store extends Model
         'primary_color',
         'default_language',
         'default_currency',
+        'price_display_unit',
         'timezone',
         'contact_username',
+        'support_phone',
+        'contact_instagram',
         'status',
     ];
 

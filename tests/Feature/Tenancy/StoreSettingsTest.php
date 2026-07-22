@@ -47,8 +47,11 @@ class StoreSettingsTest extends TestCase
             'primary_color' => '#0F766E',
             'default_language' => 'fa',
             'default_currency' => 'IRR',
-            'timezone' => 'Asia/Tehran',
+            'price_display_unit' => 'toman',
+            'timezone' => 'Europe/London',
             'contact_username' => 'aura_shop',
+            'support_phone' => '09121234567',
+            'contact_instagram' => '@aura_shop',
             'status' => StoreStatus::Active->value,
         ]);
 
@@ -58,8 +61,11 @@ class StoreSettingsTest extends TestCase
         $this->assertSame('#0F766E', $updated->primary_color);
         $this->assertSame('fa', $updated->default_language);
         $this->assertSame('IRR', $updated->default_currency);
+        $this->assertSame('toman', $updated->price_display_unit);
         $this->assertSame('Asia/Tehran', $updated->timezone);
         $this->assertSame('aura_shop', $updated->contact_username);
+        $this->assertSame('09121234567', $updated->support_phone);
+        $this->assertSame('aura_shop', $updated->contact_instagram);
         $this->assertSame(StoreStatus::Draft, $updated->status);
     }
 

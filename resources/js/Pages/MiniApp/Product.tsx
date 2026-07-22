@@ -2,8 +2,10 @@ import MiniAppStorefrontLayout, {
     StorefrontAppearance,
     StorefrontStore,
 } from '@/Layouts/MiniAppStorefrontLayout';
+import { ProductDiscountDetails } from '@/Components/ProductDiscount';
 import ProductGallery from '@/Components/ProductGallery';
 import { useI18n } from '@/i18n';
+import { calcProductDiscount } from '@/lib/productMoney';
 import { Head, useForm } from '@inertiajs/react';
 import { FormEvent } from 'react';
 
@@ -20,6 +22,7 @@ type Product = {
     description: string | null;
     short_description: string | null;
     base_price: number;
+    compare_at_price?: number | null;
     currency: string;
     product_type: string;
     in_stock: boolean;
@@ -36,6 +39,10 @@ export default function Product({
     product: Product;
 }) {
     const { enumLabel, errorMessage, formatCurrency, t } = useI18n();
+    const discount = calcProductDiscount(
+        product.base_price,
+        product.compare_at_price,
+    );
     const form = useForm({
         product_id: product.product_id,
         quantity: 1,
@@ -49,16 +56,27 @@ export default function Product({
     return (
         <MiniAppStorefrontLayout store={store} appearance={appearance}>
             <Head title={product.name} />
-            <ProductGallery images={product.images ?? []} alt={product.name} />
+            <ProductGallery
+                images={product.images ?? []}
+                alt={product.name}
+                discountPercent={discount?.percent}
+            />
             <h2 className="mt-4 text-xl font-semibold">{product.name}</h2>
             <p className="mt-1 text-sm opacity-70">{enumLabel(product.product_type)}</p>
             {appearance.product_grid.show_price && (
-                <p
-                    className="mt-3 text-lg font-semibold"
-                    style={{ color: appearance.theme.primary_color }}
-                >
-                    {formatCurrency(product.base_price, product.currency)}
-                </p>
+                <div className="mt-3">
+                    <p
+                        className="text-lg font-semibold"
+                        style={{ color: appearance.theme.primary_color }}
+                    >
+                        {formatCurrency(product.base_price, product.currency)}
+                    </p>
+                    <ProductDiscountDetails
+                        basePrice={product.base_price}
+                        compareAtPrice={product.compare_at_price}
+                        currency={product.currency}
+                    />
+                </div>
             )}
             {product.description && (
                 <p className="mt-4 whitespace-pre-wrap text-sm">

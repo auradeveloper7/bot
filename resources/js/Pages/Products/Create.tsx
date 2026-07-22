@@ -8,7 +8,11 @@ type Category = { id: number; name: string };
 
 export default function Create({
     categories,
-}: PageProps<{ categories: Category[] }>) {
+    priceDisplayUnit = 'toman',
+}: PageProps<{
+    categories: Category[];
+    priceDisplayUnit?: 'rial' | 'toman';
+}>) {
     const { t } = useI18n();
 
     return (
@@ -28,6 +32,7 @@ export default function Create({
                         submitUrl={route('store.products.store')}
                         submitMethod="post"
                         categories={categories}
+                        storePriceUnit={priceDisplayUnit}
                         initial={{
                             name: '',
                             slug: '',
@@ -39,7 +44,6 @@ export default function Create({
                             base_price: 0,
                             compare_at_price: '',
                             currency: 'IRR',
-                            sku: '',
                             stock_mode: 'finite',
                             stock_quantity: 0,
                             sort_order: 0,

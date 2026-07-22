@@ -42,6 +42,7 @@ class StoreProductController extends Controller
 
         return Inertia::render('Products/Create', [
             'categories' => $this->catalog->categoriesForActor($request->user())->map->toPayload()->values(),
+            'priceDisplayUnit' => $store->price_display_unit === 'rial' ? 'rial' : 'toman',
         ]);
     }
 
@@ -88,12 +89,14 @@ class StoreProductController extends Controller
 
     public function edit(Request $request, Product $product): Response
     {
+        $store = $this->catalog->resolveCurrentStore($request->user());
         $resolved = $this->catalog->findForActor($request->user(), $product->id);
         $this->authorize('update', $resolved);
 
         return Inertia::render('Products/Edit', [
             'product' => $resolved->toPayload(),
             'categories' => $this->catalog->categoriesForActor($request->user())->map->toPayload()->values(),
+            'priceDisplayUnit' => $store->price_display_unit === 'rial' ? 'rial' : 'toman',
         ]);
     }
 

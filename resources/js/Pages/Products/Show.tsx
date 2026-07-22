@@ -1,7 +1,9 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { ProductDiscountDetails } from '@/Components/ProductDiscount';
 import ProductGallery from '@/Components/ProductGallery';
 import { useI18n } from '@/i18n';
 import PrimaryButton from '@/Components/PrimaryButton';
+import { calcProductDiscount } from '@/lib/productMoney';
 import { PageProps } from '@/types';
 import { Head, Link, router } from '@inertiajs/react';
 
@@ -23,7 +25,6 @@ type Product = {
     base_price: number;
     compare_at_price: number | null;
     currency: string;
-    sku: string | null;
     stock_mode: string;
     stock_quantity: number | null;
     published_at: string | null;
@@ -46,6 +47,11 @@ export default function Show({
     status?: string;
 }>) {
     const { enumLabel, formatCurrency, t } = useI18n();
+    const discount = calcProductDiscount(
+        product.base_price,
+        product.compare_at_price,
+    );
+
     return (
         <AuthenticatedLayout
             header={
@@ -96,6 +102,7 @@ export default function Show({
                         <ProductGallery
                             images={product.images ?? []}
                             alt={product.name}
+                            discountPercent={discount?.percent}
                         />
                         <dl className="grid gap-3 text-sm sm:grid-cols-2">
                             <div>
@@ -117,12 +124,11 @@ export default function Show({
                                 <dt className="text-gray-500">{t('common.price')}</dt>
                                 <dd className="font-medium">
                                     {formatCurrency(product.base_price, product.currency)}
-                                </dd>
-                            </div>
-                            <div>
-                                <dt className="text-gray-500">{t('products.sku')}</dt>
-                                <dd className="font-medium">
-                                    {product.sku ?? '—'}
+                                    <ProductDiscountDetails
+                                        basePrice={product.base_price}
+                                        compareAtPrice={product.compare_at_price}
+                                        currency={product.currency}
+                                    />
                                 </dd>
                             </div>
                             <div>
@@ -164,22 +170,21 @@ export default function Show({
                                         {t('common.publish')}
                                     </PrimaryButton>
                                 )}
-                            {canHide &&
-                                product.status === 'published' && (
-                                    <PrimaryButton
-                                        type="button"
-                                        onClick={() =>
-                                            router.post(
-                                                route(
-                                                    'store.products.hide',
-                                                    product.id,
-                                                ),
-                                            )
-                                        }
-                                    >
-                                        {t('common.hide')}
-                                    </PrimaryButton>
-                                )}
+                            {canHide && product.status === 'published' && (
+                                <PrimaryButton
+                                    type="button"
+                                    onClick={() =>
+                                        router.post(
+                                            route(
+                                                'store.products.hide',
+                                                product.id,
+                                            ),
+                                        )
+                                    }
+                                >
+                                    {t('common.hide')}
+                                </PrimaryButton>
+                            )}
                             {canArchive && product.status !== 'archived' && (
                                 <PrimaryButton
                                     type="button"

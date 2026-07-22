@@ -1,5 +1,4 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import PlatformNav from '@/Components/PlatformNav';
 import { useI18n } from '@/i18n';
 import { PageProps } from '@/types';
 import { Head, Link } from '@inertiajs/react';
@@ -27,14 +26,13 @@ export default function Index({
             <Head title={t('platform.stores')} />
             <div className="py-12">
                 <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                    <PlatformNav />
                     <div className="overflow-hidden bg-white shadow sm:rounded-lg">
                         <table className="min-w-full divide-y divide-gray-200 text-sm">
                             <thead className="bg-gray-50">
                                 <tr>
-                                    <th className="px-4 py-3 text-left">{t('common.name')}</th>
-                                    <th className="px-4 py-3 text-left">{t('common.status')}</th>
-                                    <th className="px-4 py-3 text-left">{t('common.owner')}</th>
+                                    <th className="px-4 py-3 text-start">{t('common.name')}</th>
+                                    <th className="px-4 py-3 text-start">{t('common.status')}</th>
+                                    <th className="px-4 py-3 text-start">{t('common.owner')}</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-gray-200">

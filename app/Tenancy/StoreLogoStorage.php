@@ -70,7 +70,9 @@ final class StoreLogoStorage
             return null;
         }
 
-        return Storage::disk(self::DISK)->url($path);
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+
+        return '/storage/'.$normalized;
     }
 
     public function directory(Store $store): string

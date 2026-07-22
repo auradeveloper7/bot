@@ -24,8 +24,11 @@ final class StoreSettingsService
         'primary_color',
         'default_language',
         'default_currency',
+        'price_display_unit',
         'timezone',
         'contact_username',
+        'support_phone',
+        'contact_instagram',
     ];
 
     /** @var list<string> */
@@ -85,6 +88,20 @@ final class StoreSettingsService
         $this->validateBusinessRules($store, $payload);
         $this->assertSlugAvailable($store, $payload['slug'] ?? null);
 
+        // Store owners never configure timezone; always Asia/Tehran.
+        $payload['timezone'] = 'Asia/Tehran';
+
+        if (array_key_exists('price_display_unit', $payload)) {
+            $unit = is_string($payload['price_display_unit'])
+                ? strtolower(trim($payload['price_display_unit']))
+                : '';
+            $payload['price_display_unit'] = in_array($unit, ['rial', 'toman'], true)
+                ? $unit
+                : 'toman';
+            // Monetary storage remains IRR regardless of display unit.
+            $payload['default_currency'] = 'IRR';
+        }
+
         return DB::transaction(function () use ($store, $payload, $logo, $removeLogo): Store {
             $locked = Store::query()->whereKey($store->id)->lockForUpdate()->firstOrFail();
             $previousStatus = $locked->status;
@@ -117,18 +134,23 @@ final class StoreSettingsService
      */
     public function toSettingsPayload(Store $store): array
     {
+        $unit = $store->price_display_unit === 'rial' ? 'rial' : 'toman';
+
         return [
             'id' => $store->id,
             'name' => $store->name,
             'slug' => $store->slug,
+            'store_path' => '/m/'.$store->slug,
             'description' => $store->description,
             'logo_url' => $this->logos->publicUrl($store->logo_path),
             'has_logo' => $store->logo_path !== null && $store->logo_path !== '',
             'primary_color' => $store->primary_color,
-            'default_language' => $store->default_language,
-            'default_currency' => $store->default_currency,
-            'timezone' => $store->timezone,
-            'contact_username' => $store->contact_username,
+            'default_language' => $store->default_language ?: 'fa',
+            'default_currency' => 'IRR',
+            'price_display_unit' => $unit,
+            'support_phone' => $store->support_phone,
+            'contact_telegram' => $store->contact_username,
+            'contact_instagram' => $store->contact_instagram,
             'status' => $store->status?->value,
         ];
     }
@@ -162,6 +184,20 @@ final class StoreSettingsService
 
         if (isset($payload['contact_username']) && is_string($payload['contact_username'])) {
             $payload['contact_username'] = ltrim(trim($payload['contact_username']), '@');
+        }
+
+        if (isset($payload['contact_instagram']) && is_string($payload['contact_instagram'])) {
+            $payload['contact_instagram'] = ltrim(trim($payload['contact_instagram']), '@');
+            if ($payload['contact_instagram'] === '') {
+                $payload['contact_instagram'] = null;
+            }
+        }
+
+        if (isset($payload['support_phone']) && is_string($payload['support_phone'])) {
+            $payload['support_phone'] = trim($payload['support_phone']);
+            if ($payload['support_phone'] === '') {
+                $payload['support_phone'] = null;
+            }
         }
 
         if (array_key_exists('description', $payload) && is_string($payload['description']) && $payload['description'] === '') {

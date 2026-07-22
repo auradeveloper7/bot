@@ -1,3 +1,4 @@
+import { DiscountBadge } from '@/Components/ProductDiscount';
 import { useI18n } from '@/i18n';
 
 type ImageRef = {
@@ -26,10 +27,12 @@ export function ProductThumb({
     image,
     alt,
     className = 'h-24 w-24 object-cover',
+    discountPercent,
 }: {
     image?: ImageRef | string | null;
     alt: string;
     className?: string;
+    discountPercent?: number | null;
 }) {
     const url =
         typeof image === 'string'
@@ -38,16 +41,24 @@ export function ProductThumb({
               ? image.url
               : null;
 
-    if (!url) {
-        return <ProductImagePlaceholder className={className} />;
-    }
+    const showBadge =
+        discountPercent !== null &&
+        discountPercent !== undefined &&
+        discountPercent > 0;
 
     return (
-        <img
-            src={url}
-            alt={alt}
-            loading="lazy"
-            className={className}
-        />
+        <div className="relative inline-block max-w-full">
+            {url ? (
+                <img
+                    src={url}
+                    alt={alt}
+                    loading="lazy"
+                    className={className}
+                />
+            ) : (
+                <ProductImagePlaceholder className={className} />
+            )}
+            {showBadge && <DiscountBadge percent={discountPercent} />}
+        </div>
     );
 }

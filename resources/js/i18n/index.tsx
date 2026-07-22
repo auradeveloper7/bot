@@ -32,7 +32,7 @@ const translations: Record<Locale, TranslationTree> = {
     fa: {
         common: {
             dashboard: 'داشبورد',
-            storeSettings: 'تنظیمات فروشگاه',
+            storeSettings: 'فروشگاه من',
             templates: 'قالب‌ها',
             features: 'قابلیت‌ها',
             entitlements: 'دسترسی‌ها',
@@ -77,6 +77,7 @@ const translations: Record<Locale, TranslationTree> = {
             english: 'English',
             persian: 'فارسی',
             irr: 'ریال',
+            toman: 'تومان',
             name: 'نام',
             slug: 'اسلاگ',
             email: 'ایمیل',
@@ -134,10 +135,31 @@ const translations: Record<Locale, TranslationTree> = {
                 entitlements: 'دسترسی‌ها',
                 templates: 'قالب‌ها',
                 features: 'قابلیت‌ها',
-                rules: 'قوانین',
+                rules: 'قوانین کسب‌وکار',
             },
             title: 'پلتفرم',
             overview: 'نمای کلی پلتفرم',
+            dashboard: {
+                title: 'نمای کلی پلتفرم',
+                subtitle: 'خلاصه وضعیت فروشگاه‌ها، اشتراک‌ها و عملیات سریع.',
+                cardStores: 'فروشگاه‌ها',
+                cardActiveSubscriptions: 'اشتراک‌های فعال',
+                cardActiveTrials: 'دوره‌های آزمایشی فعال',
+                cardActiveTemplates: 'قالب‌های فعال',
+                cardActiveFeatures: 'قابلیت‌های فعال',
+                quickActions: 'عملیات سریع',
+                actionAddPlan: 'افزودن پلن',
+                actionManageTemplates: 'مدیریت قالب‌ها',
+                actionManageFeatures: 'مدیریت قابلیت‌ها',
+                actionManageSubscriptions: 'مدیریت اشتراک‌ها',
+                actionViewPayments: 'مشاهده پرداخت‌ها',
+                recentStores: 'فروشگاه‌های اخیر',
+                viewAllStores: 'مشاهده همه فروشگاه‌ها',
+                recentStoresEmpty:
+                    'لیست فروشگاه‌های اخیر در این صفحه در دسترس نیست. از فهرست فروشگاه‌ها استفاده کنید.',
+                recentActivity: 'فعالیت اخیر',
+                recentActivityEmpty: 'هنوز فعالیتی برای نمایش وجود ندارد.',
+            },
             totalStores: 'کل فروشگاه‌ها',
             activeStores: 'فروشگاه‌های فعال',
             suspendedStores: 'فروشگاه‌های معلق',
@@ -171,6 +193,126 @@ const translations: Record<Locale, TranslationTree> = {
             receipt: 'رسید',
             noPaymentsAwaitingReview: 'هیچ پرداختی در انتظار بررسی نیست.',
         },
+        landing: {
+            brand: 'Aura',
+            metaTitle: 'Aura — فروشگاه تلگرامی',
+            nav: {
+                home: 'خانه',
+                features: 'امکانات',
+                templates: 'قالب‌ها',
+                pricing: 'قیمت‌ها',
+                faq: 'سوالات متداول',
+                login: 'ورود',
+                register: 'ثبت‌نام',
+                startFree: 'شروع رایگان',
+                menu: 'منو',
+            },
+            hero: {
+                badge: 'سازنده فروشگاه برای فروشندگان ایرانی',
+                title: 'فروشگاه تلگرامی خود را در کمتر از ۵ دقیقه بسازید',
+                subtitle:
+                    'فروش محصولات فیزیکی و دیجیتال، مدیریت سفارش‌ها و پرداخت‌ها، بدون نیاز به دانش فنی.',
+                ctaStart: 'شروع رایگان',
+                ctaDemo: 'مشاهده دمو',
+                demoUnavailable: 'دموی عمومی هنوز در دسترس نیست.',
+                mock: {
+                    storefront: 'پیش‌نمایش ویترین فروشگاه',
+                    miniapp: 'مینی‌اپ تلگرام',
+                    orders: 'سفارش‌ها و داشبورد',
+                },
+            },
+            features: {
+                title: 'همه چیز برای فروش آنلاین',
+                subtitle: 'ابزارهای ضروری فروشگاه، بدون پیچیدگی فنی.',
+                items: {
+                    telegramStore: {
+                        title: 'فروشگاه تلگرامی',
+                        body: 'فروشگاه خود را داخل تلگرام به مشتریان نشان دهید.',
+                    },
+                    products: {
+                        title: 'محصولات فیزیکی و دیجیتال',
+                        body: 'کالاهای فیزیکی و فایل‌های دیجیتال را در یک جا مدیریت کنید.',
+                    },
+                    orders: {
+                        title: 'مدیریت سفارش‌ها',
+                        body: 'سفارش‌ها را پیگیری کنید و وضعیت آن‌ها را ساده نگه دارید.',
+                    },
+                    payments: {
+                        title: 'پرداخت کارت‌به‌کارت',
+                        body: 'پرداخت‌های مشتریان را بررسی و تأیید کنید.',
+                    },
+                    shipping: {
+                        title: 'مدیریت ارسال',
+                        body: 'تنظیمات ارسال را برای محصولات فیزیکی مشخص کنید.',
+                    },
+                    notifications: {
+                        title: 'اعلان‌ها',
+                        body: 'از رویدادهای مهم فروشگاه به‌موقع باخبر شوید.',
+                    },
+                },
+            },
+            templates: {
+                title: 'قالب‌های آماده',
+                subtitle: 'ظاهر فروشگاه را سریع و زیبا شروع کنید.',
+                previewHint: 'پیش‌نمایش بصری',
+                placeholders: {
+                    minimal: 'مینیمال',
+                    showcase: 'ویترینی',
+                    catalog: 'کاتالوگ',
+                },
+            },
+            howItWorks: {
+                title: 'چطور کار می‌کند؟',
+                subtitle: 'از ثبت‌نام تا اولین فروش، در چند گام ساده.',
+                steps: {
+                    register: 'ثبت‌نام',
+                    plan: 'انتخاب پلن',
+                    store: 'ساخت فروشگاه',
+                    product: 'افزودن محصول',
+                    sell: 'شروع فروش',
+                },
+            },
+            pricing: {
+                title: 'قیمت‌ها',
+                subtitle: 'پس از ثبت‌نام، پلن‌های فعال را مشاهده کنید.',
+                empty: 'فهرست عمومی پلن‌ها در حال حاضر در دسترس نیست.',
+                cta: 'برای مشاهده پلن‌ها ثبت‌نام کنید',
+            },
+            faq: {
+                title: 'سوالات متداول',
+                items: {
+                    coding: {
+                        q: 'آیا نیاز به دانش برنامه‌نویسی دارم؟',
+                        a: 'خیر. فروشگاه را بدون کدنویسی راه‌اندازی و مدیریت می‌کنید.',
+                    },
+                    digital: {
+                        q: 'آیا محصول دیجیتال پشتیبانی می‌شود؟',
+                        a: 'بله. می‌توانید محصولات دیجیتال را در کنار محصولات فیزیکی بفروشید.',
+                    },
+                    setup: {
+                        q: 'راه‌اندازی چقدر زمان می‌برد؟',
+                        a: 'معمولاً در کمتر از چند دقیقه می‌توانید فروشگاه را آماده کنید.',
+                    },
+                    trial: {
+                        q: 'آیا دوره آزمایشی دارد؟',
+                        a: 'بسته به پلن‌های فعال، امکان شروع آزمایشی در دسترس خواهد بود.',
+                    },
+                    telegram: {
+                        q: 'آیا داخل تلگرام کار می‌کند؟',
+                        a: 'بله. فروشگاه برای استفاده داخل تلگرام طراحی شده است.',
+                    },
+                },
+            },
+            footer: {
+                about: 'Aura به فروشندگان ایرانی کمک می‌کند فروشگاه تلگرامی خود را سریع بسازند و مدیریت کنند.',
+                links: 'پیوندها',
+                contact: 'تماس با ما',
+                terms: 'قوانین',
+                support: 'پشتیبانی',
+                account: 'حساب کاربری',
+                copyright: '© Aura',
+            },
+        },
         auth: {
             login: 'ورود',
             register: 'ثبت‌نام',
@@ -194,17 +336,55 @@ const translations: Record<Locale, TranslationTree> = {
             resendVerification: 'ارسال دوباره ایمیل تایید',
         },
         store: {
-            settingsTitle: 'تنظیمات فروشگاه',
-            profileTitle: 'پروفایل فروشگاه',
+            settingsTitle: 'فروشگاه من',
+            myStoreTitle: 'فروشگاه من',
+            myStoreIntro: 'هویت فروشگاه خود را اینجا تنظیم کنید. این اطلاعات در کل فروشگاه شما استفاده می‌شود.',
+            profileTitle: 'فروشگاه من',
             profileText:
                 'هویت فروشگاه خود را به‌روزرسانی کنید. وضعیت فروشگاه از این بخش قابل تغییر نیست.',
+            storeName: 'نام فروشگاه',
+            storeLogo: 'لوگوی فروشگاه',
+            logoHelp: 'این لوگو در فروشگاه و صفحات محصولات شما نمایش داده می‌شود.',
+            logoDrop: 'لوگو را اینجا رها کنید یا انتخاب کنید',
+            logoRules: 'فرمت‌های مجاز: PNG، JPG، WEBP — حداکثر ۲ مگابایت',
+            chooseLogo: 'انتخاب لوگو',
+            noLogo: 'بدون لوگو',
+            storeLink: 'لینک فروشگاه شما',
+            copyLink: 'کپی لینک',
+            linkCopied: 'کپی شد',
+            changeStoreLink: 'تغییر لینک فروشگاه',
+            storeLinkSegment: 'بخش پایانی لینک فروشگاه',
+            linkChangeWarning:
+                'با تغییر لینک فروشگاه، لینک قبلی برای مشتریان شما دیگر قابل استفاده نخواهد بود.',
+            aboutStore: 'درباره فروشگاه',
+            aboutHelp: 'این متن در فروشگاه شما به مشتریان نمایش داده می‌شود.',
+            aboutPlaceholder:
+                'فروشگاه تخصصی پوشاک مردانه با ارسال به سراسر ایران.',
+            storeColor: 'رنگ فروشگاه',
+            colorHelp:
+                'این رنگ در دکمه‌ها و بخش‌های مهم فروشگاه شما نمایش داده می‌شود.',
+            storeLanguage: 'زبان فروشگاه',
+            storeCurrency: 'واحد پول فروشگاه',
+            currencyHelp:
+                'این واحد پول به‌صورت پیش‌فرض برای محصولات جدید فروشگاه شما استفاده می‌شود.',
+            contactTitle: 'اطلاعات ارتباطی',
+            contactHelp:
+                'مشتریان می‌توانند از این اطلاعات برای ارتباط با فروشگاه شما استفاده کنند.',
+            supportPhone: 'شماره تماس پشتیبانی',
+            telegramUsername: 'نام کاربری تلگرام (اختیاری)',
+            instagramUsername: 'نام کاربری اینستاگرام (اختیاری)',
+            previewTitle: 'پیش‌نمایش فروشگاه',
+            previewUntitled: 'نام فروشگاه',
+            previewCurrency: 'واحد پول',
+            previewBuyButton: 'خرید',
+            previewViewButton: 'مشاهده محصول',
             primaryColor: 'رنگ اصلی',
             defaultLanguage: 'زبان پیش‌فرض',
             defaultCurrency: 'ارز پیش‌فرض',
             timezone: 'منطقه زمانی',
             contactUsername: 'نام کاربری ارتباطی',
             logo: 'لوگو',
-            removeLogo: 'حذف لوگوی فعلی',
+            removeLogo: 'حذف لوگو',
             shortDescription: 'توضیح کوتاه',
         },
         products: {
@@ -258,6 +438,15 @@ const translations: Record<Locale, TranslationTree> = {
             requiresShipping: 'نیاز به ارسال فیزیکی',
             sortOrder: 'ترتیب نمایش',
             variableUnavailable: 'در V1 در دسترس نیست',
+            priceUnit: 'واحد نمایش قیمت',
+            priceUnitFromStore: 'قیمت‌ها بر اساس واحد پول فروشگاه (:unit) وارد می‌شوند.',
+            rial: 'ریال',
+            toman: 'تومان',
+            basePrice: 'قیمت فروش',
+            compareAtHint: 'قیمت قبل از تخفیف (اختیاری)',
+            discountAmount: ':amount تخفیف',
+            discountPercentLabel: ':percent٪ تخفیف',
+            discountBadge: ':percent٪ تخفیف',
         },
         dashboard: {
             title: 'داشبورد',
@@ -514,7 +703,7 @@ const translations: Record<Locale, TranslationTree> = {
     en: {
         common: {
             dashboard: 'Dashboard',
-            storeSettings: 'Store Settings',
+            storeSettings: 'My Store',
             templates: 'Templates',
             features: 'Features',
             entitlements: 'Entitlements',
@@ -559,6 +748,7 @@ const translations: Record<Locale, TranslationTree> = {
             english: 'English',
             persian: 'فارسی',
             irr: 'IRR',
+            toman: 'Toman',
             name: 'Name',
             slug: 'Slug',
             email: 'Email',
@@ -616,10 +806,32 @@ const translations: Record<Locale, TranslationTree> = {
                 entitlements: 'Entitlements',
                 templates: 'Templates',
                 features: 'Features',
-                rules: 'Rules',
+                rules: 'Business Rules',
             },
             title: 'Platform',
             overview: 'Platform overview',
+            dashboard: {
+                title: 'Platform overview',
+                subtitle:
+                    'A summary of stores, subscriptions, and quick platform actions.',
+                cardStores: 'Stores',
+                cardActiveSubscriptions: 'Active subscriptions',
+                cardActiveTrials: 'Active trials',
+                cardActiveTemplates: 'Active templates',
+                cardActiveFeatures: 'Active features',
+                quickActions: 'Quick actions',
+                actionAddPlan: 'Add plan',
+                actionManageTemplates: 'Manage templates',
+                actionManageFeatures: 'Manage features',
+                actionManageSubscriptions: 'Manage subscriptions',
+                actionViewPayments: 'View payments',
+                recentStores: 'Recent stores',
+                viewAllStores: 'View all stores',
+                recentStoresEmpty:
+                    'Recent stores are not available on this page. Open the stores list instead.',
+                recentActivity: 'Recent activity',
+                recentActivityEmpty: 'No recent activity to show yet.',
+            },
             totalStores: 'Total stores',
             activeStores: 'Active stores',
             suspendedStores: 'Suspended stores',
@@ -653,6 +865,126 @@ const translations: Record<Locale, TranslationTree> = {
             receipt: 'Receipt',
             noPaymentsAwaitingReview: 'No payments awaiting review.',
         },
+        landing: {
+            brand: 'Aura',
+            metaTitle: 'Aura — Telegram store builder',
+            nav: {
+                home: 'Home',
+                features: 'Features',
+                templates: 'Templates',
+                pricing: 'Pricing',
+                faq: 'FAQ',
+                login: 'Log in',
+                register: 'Register',
+                startFree: 'Start free',
+                menu: 'Menu',
+            },
+            hero: {
+                badge: 'Store builder for Iranian sellers',
+                title: 'Build your Telegram store in under 5 minutes',
+                subtitle:
+                    'Sell physical and digital products, manage orders and payments — no technical skills required.',
+                ctaStart: 'Start free',
+                ctaDemo: 'View demo',
+                demoUnavailable: 'A public demo is not available yet.',
+                mock: {
+                    storefront: 'Storefront preview',
+                    miniapp: 'Telegram Mini App',
+                    orders: 'Orders & dashboard',
+                },
+            },
+            features: {
+                title: 'Everything you need to sell',
+                subtitle: 'Essential store tools without technical complexity.',
+                items: {
+                    telegramStore: {
+                        title: 'Telegram store',
+                        body: 'Present your store to customers inside Telegram.',
+                    },
+                    products: {
+                        title: 'Physical & digital products',
+                        body: 'Manage physical goods and digital files in one place.',
+                    },
+                    orders: {
+                        title: 'Order management',
+                        body: 'Track orders and keep fulfillment status simple.',
+                    },
+                    payments: {
+                        title: 'Card-to-card payments',
+                        body: 'Review and confirm customer payment evidence.',
+                    },
+                    shipping: {
+                        title: 'Shipping management',
+                        body: 'Configure shipping options for physical products.',
+                    },
+                    notifications: {
+                        title: 'Notifications',
+                        body: 'Stay informed about important store events.',
+                    },
+                },
+            },
+            templates: {
+                title: 'Ready-made templates',
+                subtitle: 'Start with a clean store look quickly.',
+                previewHint: 'Visual preview',
+                placeholders: {
+                    minimal: 'Minimal',
+                    showcase: 'Showcase',
+                    catalog: 'Catalog',
+                },
+            },
+            howItWorks: {
+                title: 'How it works',
+                subtitle: 'From signup to first sale in a few simple steps.',
+                steps: {
+                    register: 'Sign up',
+                    plan: 'Choose a plan',
+                    store: 'Create your store',
+                    product: 'Add a product',
+                    sell: 'Start selling',
+                },
+            },
+            pricing: {
+                title: 'Pricing',
+                subtitle: 'Active plans are available after you sign up.',
+                empty: 'Public plan listings are not available right now.',
+                cta: 'Sign up to view plans',
+            },
+            faq: {
+                title: 'FAQ',
+                items: {
+                    coding: {
+                        q: 'Do I need coding skills?',
+                        a: 'No. You can set up and manage your store without writing code.',
+                    },
+                    digital: {
+                        q: 'Are digital products supported?',
+                        a: 'Yes. You can sell digital products alongside physical ones.',
+                    },
+                    setup: {
+                        q: 'How long does setup take?',
+                        a: 'Most sellers can get ready in just a few minutes.',
+                    },
+                    trial: {
+                        q: 'Is there a trial?',
+                        a: 'Trial options depend on the active plans available to you.',
+                    },
+                    telegram: {
+                        q: 'Does it work inside Telegram?',
+                        a: 'Yes. The store experience is designed for Telegram.',
+                    },
+                },
+            },
+            footer: {
+                about: 'Aura helps Iranian sellers build and manage Telegram stores quickly.',
+                links: 'Links',
+                contact: 'Contact us',
+                terms: 'Terms',
+                support: 'Support',
+                account: 'Account',
+                copyright: '© Aura',
+            },
+        },
         auth: {
             login: 'Log in',
             register: 'Register',
@@ -676,17 +1008,56 @@ const translations: Record<Locale, TranslationTree> = {
             resendVerification: 'Resend Verification Email',
         },
         store: {
-            settingsTitle: 'Store Settings',
-            profileTitle: 'Store profile',
+            settingsTitle: 'My Store',
+            myStoreTitle: 'My Store',
+            myStoreIntro:
+                'Set your store identity here. These details apply across your whole store.',
+            profileTitle: 'My Store',
             profileText:
                 'Update your shop identity. Status is managed separately and cannot be changed here.',
+            storeName: 'Store name',
+            storeLogo: 'Store logo',
+            logoHelp: 'This logo appears in your store and on product pages.',
+            logoDrop: 'Drop your logo here or choose a file',
+            logoRules: 'Allowed formats: PNG, JPG, WEBP — max 2 MB',
+            chooseLogo: 'Choose logo',
+            noLogo: 'No logo',
+            storeLink: 'Your store link',
+            copyLink: 'Copy link',
+            linkCopied: 'Copied',
+            changeStoreLink: 'Change store link',
+            storeLinkSegment: 'Store link ending',
+            linkChangeWarning:
+                'If you change the store link, the previous link will no longer work for your customers.',
+            aboutStore: 'About the store',
+            aboutHelp: 'This text is shown to customers in your store.',
+            aboutPlaceholder:
+                'A specialty menswear store with shipping across Iran.',
+            storeColor: 'Store color',
+            colorHelp:
+                'This color appears on buttons and important parts of your store.',
+            storeLanguage: 'Store language',
+            storeCurrency: 'Store currency unit',
+            currencyHelp:
+                'New products in your store will use this currency unit by default.',
+            contactTitle: 'Contact information',
+            contactHelp:
+                'Customers can use these details to contact your store.',
+            supportPhone: 'Support phone number',
+            telegramUsername: 'Telegram username (optional)',
+            instagramUsername: 'Instagram username (optional)',
+            previewTitle: 'Store preview',
+            previewUntitled: 'Store name',
+            previewCurrency: 'Currency',
+            previewBuyButton: 'Buy',
+            previewViewButton: 'View product',
             primaryColor: 'Primary color',
             defaultLanguage: 'Default language',
             defaultCurrency: 'Default currency',
             timezone: 'Timezone',
             contactUsername: 'Contact username',
             logo: 'Logo',
-            removeLogo: 'Remove current logo',
+            removeLogo: 'Remove logo',
             shortDescription: 'Short description',
         },
         products: {
@@ -740,6 +1111,15 @@ const translations: Record<Locale, TranslationTree> = {
             requiresShipping: 'Requires physical shipping',
             sortOrder: 'Display order',
             variableUnavailable: 'unavailable in V1',
+            priceUnit: 'Price display unit',
+            priceUnitFromStore: 'Enter prices using your store currency unit (:unit).',
+            rial: 'Rial',
+            toman: 'Toman',
+            basePrice: 'Selling price',
+            compareAtHint: 'Compare-at price (optional)',
+            discountAmount: ':amount off',
+            discountPercentLabel: ':percent% off',
+            discountBadge: ':percent% OFF',
         },
         dashboard: {
             title: 'Dashboard',
@@ -1047,6 +1427,12 @@ export function I18nProvider({ children }: PropsWithChildren) {
                         : `${t('common.irr')} ${formatted}`;
                 }
 
+                if (currency === 'TOMAN') {
+                    return lang === 'fa'
+                        ? `${formatted} ${t('common.toman')}`
+                        : `${t('common.toman')} ${formatted}`;
+                }
+
                 return currency ? `${formatted} ${currency}` : formatted;
             },
             formatDate: (value) => {
@@ -1191,6 +1577,12 @@ export function useI18n(): I18nContextValue {
                     return fallbackLang === 'fa'
                         ? `${formatted} ${t('common.irr')}`
                         : `${t('common.irr')} ${formatted}`;
+                }
+
+                if (currency === 'TOMAN') {
+                    return fallbackLang === 'fa'
+                        ? `${formatted} ${t('common.toman')}`
+                        : `${t('common.toman')} ${formatted}`;
                 }
 
                 return currency ? `${formatted} ${currency}` : formatted;

@@ -58,7 +58,6 @@ class UpdateProductRequest extends FormRequest
             'base_price',
             'compare_at_price',
             'currency',
-            'sku',
             'stock_mode',
             'stock_quantity',
             'sort_order',

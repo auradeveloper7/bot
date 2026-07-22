@@ -1,3 +1,4 @@
+import { DiscountBadge } from '@/Components/ProductDiscount';
 import { ProductThumb } from '@/Components/ProductThumb';
 import { useI18n } from '@/i18n';
 import { useState } from 'react';
@@ -11,9 +12,11 @@ type GalleryImage = {
 export default function ProductGallery({
     images,
     alt,
+    discountPercent,
 }: {
     images: GalleryImage[];
     alt: string;
+    discountPercent?: number | null;
 }) {
     const { t } = useI18n();
     const ordered = [...images].sort((a, b) => {
@@ -24,6 +27,10 @@ export default function ProductGallery({
     });
     const [index, setIndex] = useState(0);
     const current = ordered[index] ?? null;
+    const showBadge =
+        discountPercent !== null &&
+        discountPercent !== undefined &&
+        discountPercent > 0;
 
     if (ordered.length === 0) {
         return (
@@ -31,19 +38,21 @@ export default function ProductGallery({
                 image={null}
                 alt={alt}
                 className="h-56 w-full rounded object-cover"
+                discountPercent={discountPercent}
             />
         );
     }
 
     return (
         <div className="space-y-3">
-            <div className="overflow-hidden rounded bg-gray-50">
+            <div className="relative overflow-hidden rounded bg-gray-50">
                 <img
                     src={current.url}
                     alt={alt}
                     loading="lazy"
                     className="h-56 w-full object-cover"
                 />
+                {showBadge && <DiscountBadge percent={discountPercent} />}
             </div>
             {ordered.length > 1 && (
                 <div className="flex flex-wrap gap-2">

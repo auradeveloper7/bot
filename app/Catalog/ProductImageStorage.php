@@ -81,7 +81,11 @@ final class ProductImageStorage
             return null;
         }
 
-        return Storage::disk(self::DISK)->url($path);
+        // Root-relative so browsers resolve against the current origin
+        // (e.g. http://127.0.0.1:8005), not a mismatched APP_URL host.
+        $normalized = ltrim(str_replace('\\', '/', $path), '/');
+
+        return '/storage/'.$normalized;
     }
 
     public function directory(Store $store, Product $product): string

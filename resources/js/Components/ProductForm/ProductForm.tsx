@@ -1,9 +1,16 @@
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
+import { ProductDiscountDetails } from '@/Components/ProductDiscount';
 import { ProductImagePlaceholder, ProductThumb } from '@/Components/ProductThumb';
 import TextInput from '@/Components/TextInput';
 import { useI18n } from '@/i18n';
+import {
+    calcProductDiscount,
+    fromRial,
+    PriceUnit,
+    toRial,
+} from '@/lib/productMoney';
 import { slugifyProductName } from '@/lib/productSlug';
 import { useForm } from '@inertiajs/react';
 import {
@@ -49,7 +56,6 @@ type ProductFormValues = {
     base_price: number;
     compare_at_price: string | number;
     currency: string;
-    sku: string;
     stock_mode: string;
     stock_quantity: number;
     sort_order: number;
@@ -140,15 +146,17 @@ function galleryPayload(items: GalleryItem[], removedIds: number[], primaryKey: 
 
 function ProductLivePreview({
     name,
-    basePrice,
-    currency,
+    basePriceDisplay,
+    compareAtDisplay,
+    priceUnit,
     stockMode,
     stockQuantity,
     previewUrl,
 }: {
     name: string;
-    basePrice: number;
-    currency: string;
+    basePriceDisplay: number;
+    compareAtDisplay: number | '';
+    priceUnit: PriceUnit;
     stockMode: string;
     stockQuantity: number;
     previewUrl: string | null;
@@ -169,26 +177,50 @@ function ProductLivePreview({
         return t('products.previewOutOfStock');
     }, [enumLabel, stockMode, stockQuantity, t]);
 
+    const baseRial = toRial(basePriceDisplay, priceUnit);
+    const compareRial =
+        compareAtDisplay === ''
+            ? null
+            : toRial(Number(compareAtDisplay), priceUnit);
+    const discount = calcProductDiscount(baseRial, compareRial);
+    const displayCurrency = priceUnit === 'toman' ? 'TOMAN' : 'IRR';
+
     return (
         <div className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
             <p className="mb-3 text-sm font-medium text-gray-700">
                 {t('products.previewTitle')}
             </p>
-            {previewUrl ? (
-                <img
-                    src={previewUrl}
-                    alt={name || t('products.previewTitle')}
-                    className="mb-3 h-40 w-full rounded object-cover"
-                />
-            ) : (
-                <ProductImagePlaceholder className="mb-3 h-40 w-full rounded" />
-            )}
+            <div className="relative mb-3">
+                {previewUrl ? (
+                    <img
+                        src={previewUrl}
+                        alt={name || t('products.previewTitle')}
+                        className="h-40 w-full rounded object-cover"
+                    />
+                ) : (
+                    <ProductImagePlaceholder className="h-40 w-full rounded" />
+                )}
+                {discount && (
+                    <span className="absolute start-2 top-2 z-10 rounded bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm">
+                        {t('products.discountBadge', {
+                            percent: discount.percent,
+                        })}
+                    </span>
+                )}
+            </div>
             <h3 className="text-lg font-semibold text-gray-900">
                 {name.trim() || t('products.previewUntitled')}
             </h3>
             <p className="mt-1 text-base font-medium text-gray-800">
-                {formatCurrency(basePrice, currency)}
+                {formatCurrency(basePriceDisplay, displayCurrency)}
             </p>
+            {discount && compareRial !== null && (
+                <ProductDiscountDetails
+                    basePrice={baseRial}
+                    compareAtPrice={compareRial}
+                    currency="IRR"
+                />
+            )}
             <p className="mt-2 text-sm text-gray-600">{availability}</p>
         </div>
     );
@@ -202,6 +234,7 @@ export default function ProductForm({
     initial,
     existingImages = [],
     backLink,
+    storePriceUnit = 'toman',
 }: {
     mode: 'create' | 'edit';
     submitUrl: string;
@@ -213,11 +246,14 @@ export default function ProductForm({
     >;
     existingImages?: ExistingProductImage[];
     backLink?: ReactNode;
+    storePriceUnit?: PriceUnit;
 }) {
     const { errorMessage, t } = useI18n();
     const slugLockedRef = useRef(mode === 'edit');
     const [slugLocked, setSlugLocked] = useState(mode === 'edit');
     const pendingKeyCounter = useRef(0);
+    const priceUnit: PriceUnit =
+        storePriceUnit === 'rial' ? 'rial' : 'toman';
     const [activeTab, setActiveTab] = useState<TabId>('general');
     const [galleryItems, setGalleryItems] = useState<GalleryItem[]>(() =>
         buildGalleryItems(existingImages),
@@ -227,8 +263,25 @@ export default function ProductForm({
         resolvePrimaryKey(buildGalleryItems(existingImages), existingImages),
     );
 
-    const { data, setData, post, processing, errors, transform } = useForm<ProductFormValues>({
+    const initialDisplay = {
         ...initial,
+        currency: 'IRR' as const,
+        base_price:
+            mode === 'edit'
+                ? fromRial(Number(initial.base_price) || 0, priceUnit)
+                : Number(initial.base_price) || 0,
+        compare_at_price:
+            initial.compare_at_price === '' ||
+            initial.compare_at_price === null ||
+            initial.compare_at_price === undefined
+                ? ('' as const)
+                : mode === 'edit'
+                  ? fromRial(Number(initial.compare_at_price), priceUnit)
+                  : Number(initial.compare_at_price),
+    };
+
+    const { data, setData, post, processing, errors, transform } = useForm<ProductFormValues>({
+        ...initialDisplay,
         images: [],
         remove_image_ids: [],
         image_order: [],
@@ -346,26 +399,32 @@ export default function ProductForm({
         e.preventDefault();
 
         transform((formData) => {
-            const payload = { ...formData };
+            const gallery =
+                galleryItems.length > 0 || removedImageIds.length > 0
+                    ? galleryPayload(galleryItems, removedImageIds, primaryKey)
+                    : {
+                          images: [] as File[],
+                          remove_image_ids: [] as number[],
+                          image_order: [] as string[],
+                          primary_image: '',
+                      };
 
-            if (galleryItems.length > 0 || removedImageIds.length > 0) {
-                const gallery = galleryPayload(
-                    galleryItems,
-                    removedImageIds,
-                    primaryKey,
-                );
-                payload.images = gallery.images;
-                payload.remove_image_ids = gallery.remove_image_ids;
-                payload.image_order = gallery.image_order;
-                payload.primary_image = gallery.primary_image;
-            } else {
-                payload.images = [];
-                payload.remove_image_ids = [];
-                payload.image_order = [];
-                payload.primary_image = '';
-            }
+            const { images: _i, remove_image_ids: _r, image_order: _o, primary_image: _p, ...productFields } =
+                formData;
 
-            return payload;
+            return {
+                ...productFields,
+                currency: 'IRR',
+                base_price: toRial(Number(formData.base_price) || 0, priceUnit),
+                compare_at_price:
+                    formData.compare_at_price === ''
+                        ? ''
+                        : toRial(Number(formData.compare_at_price), priceUnit),
+                images: gallery.images,
+                remove_image_ids: gallery.remove_image_ids,
+                image_order: gallery.image_order,
+                primary_image: gallery.primary_image,
+            };
         });
 
         if (submitMethod === 'post') {
@@ -652,85 +711,95 @@ export default function ProductForm({
                     )}
 
                     {activeTab === 'pricing' && (
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <div>
-                                <InputLabel
-                                    htmlFor="base_price"
-                                    value={t('products.basePriceMinor')}
-                                />
-                                <TextInput
-                                    id="base_price"
-                                    type="number"
-                                    className="mt-1 block w-full"
-                                    value={data.base_price}
-                                    onChange={(e) =>
-                                        setData('base_price', Number(e.target.value))
-                                    }
-                                    required
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errorMessage(errors.base_price)}
-                                />
+                        <div className="space-y-4">
+                            <p className="text-xs text-gray-500">
+                                {t('products.priceUnitFromStore', {
+                                    unit:
+                                        priceUnit === 'rial'
+                                            ? t('products.rial')
+                                            : t('products.toman'),
+                                })}
+                            </p>
+                            <div className="grid gap-4 sm:grid-cols-2">
+                                <div>
+                                    <InputLabel
+                                        htmlFor="base_price"
+                                        value={t('products.basePrice')}
+                                    />
+                                    <TextInput
+                                        id="base_price"
+                                        type="number"
+                                        className="mt-1 block w-full"
+                                        value={data.base_price}
+                                        onChange={(e) =>
+                                            setData(
+                                                'base_price',
+                                                Number(e.target.value),
+                                            )
+                                        }
+                                        required
+                                    />
+                                    <InputError
+                                        className="mt-2"
+                                        message={errorMessage(errors.base_price)}
+                                    />
+                                </div>
+                                <div>
+                                    <InputLabel
+                                        htmlFor="compare_at_price"
+                                        value={t('products.compareAt')}
+                                    />
+                                    <TextInput
+                                        id="compare_at_price"
+                                        type="number"
+                                        className="mt-1 block w-full"
+                                        value={data.compare_at_price}
+                                        onChange={(e) =>
+                                            setData(
+                                                'compare_at_price',
+                                                e.target.value === ''
+                                                    ? ''
+                                                    : Number(e.target.value),
+                                            )
+                                        }
+                                    />
+                                    <p className="mt-1 text-xs text-gray-500">
+                                        {t('products.compareAtHint')}
+                                    </p>
+                                    <InputError
+                                        className="mt-2"
+                                        message={errorMessage(
+                                            errors.compare_at_price,
+                                        )}
+                                    />
+                                </div>
                             </div>
-                            <div>
-                                <InputLabel
-                                    htmlFor="compare_at_price"
-                                    value={t('products.compareAt')}
+                            {calcProductDiscount(
+                                toRial(Number(data.base_price) || 0, priceUnit),
+                                data.compare_at_price === ''
+                                    ? null
+                                    : toRial(
+                                          Number(data.compare_at_price),
+                                          priceUnit,
+                                      ),
+                            ) && (
+                                <ProductDiscountDetails
+                                    basePrice={toRial(
+                                        Number(data.base_price) || 0,
+                                        priceUnit,
+                                    )}
+                                    compareAtPrice={toRial(
+                                        Number(data.compare_at_price),
+                                        priceUnit,
+                                    )}
+                                    currency="IRR"
                                 />
-                                <TextInput
-                                    id="compare_at_price"
-                                    type="number"
-                                    className="mt-1 block w-full"
-                                    value={data.compare_at_price}
-                                    onChange={(e) =>
-                                        setData(
-                                            'compare_at_price',
-                                            e.target.value === ''
-                                                ? ''
-                                                : Number(e.target.value),
-                                        )
-                                    }
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errorMessage(errors.compare_at_price)}
-                                />
-                            </div>
-                            <div>
-                                <InputLabel htmlFor="currency" value={t('common.currency')} />
-                                <TextInput
-                                    id="currency"
-                                    className="mt-1 block w-full"
-                                    value={data.currency}
-                                    onChange={(e) =>
-                                        setData('currency', e.target.value)
-                                    }
-                                    required
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errorMessage(errors.currency)}
-                                />
-                            </div>
+                            )}
                         </div>
                     )}
 
                     {activeTab === 'inventory' && (
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <div>
-                                <InputLabel htmlFor="sku" value={t('products.sku')} />
-                                <TextInput
-                                    id="sku"
-                                    className="mt-1 block w-full"
-                                    value={data.sku}
-                                    onChange={(e) => setData('sku', e.target.value)}
-                                />
-                                <InputError
-                                    className="mt-2"
-                                    message={errorMessage(errors.sku)}
-                                />
-                            </div>
+                        <div className="grid gap-4 sm:grid-cols-2">
                             <div>
                                 <InputLabel
                                     htmlFor="stock_mode"
@@ -849,8 +918,13 @@ export default function ProductForm({
                 <div className="lg:sticky lg:top-6 lg:self-start">
                     <ProductLivePreview
                         name={data.name}
-                        basePrice={data.base_price}
-                        currency={data.currency}
+                        basePriceDisplay={Number(data.base_price) || 0}
+                        compareAtDisplay={
+                            data.compare_at_price === ''
+                                ? ''
+                                : Number(data.compare_at_price)
+                        }
+                        priceUnit={priceUnit}
                         stockMode={data.stock_mode}
                         stockQuantity={data.stock_quantity}
                         previewUrl={previewUrl}

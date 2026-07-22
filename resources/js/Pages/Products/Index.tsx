@@ -1,7 +1,9 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import { ProductDiscountDetails } from '@/Components/ProductDiscount';
 import { ProductThumb } from '@/Components/ProductThumb';
 import { useI18n } from '@/i18n';
 import PrimaryButton from '@/Components/PrimaryButton';
+import { calcProductDiscount } from '@/lib/productMoney';
 import { PageProps } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 
@@ -12,6 +14,7 @@ type ProductItem = {
     status: string;
     product_type: string;
     base_price: number;
+    compare_at_price?: number | null;
     currency: string;
     primary_image_url?: string | null;
 };
@@ -76,50 +79,79 @@ export default function Index({
                                         </td>
                                     </tr>
                                 ) : (
-                                    products.map((product) => (
-                                        <tr key={product.id}>
-                                            <td className="px-4 py-3">
-                                                <ProductThumb
-                                                    image={
-                                                        product.primary_image_url
-                                                    }
-                                                    alt={product.name}
-                                                    className="h-12 w-12 rounded object-cover"
-                                                />
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <Link
-                                                    href={route(
-                                                        'store.products.show',
-                                                        product.id,
+                                    products.map((product) => {
+                                        const discount = calcProductDiscount(
+                                            product.base_price,
+                                            product.compare_at_price,
+                                        );
+
+                                        return (
+                                            <tr key={product.id}>
+                                                <td className="px-4 py-3">
+                                                    <ProductThumb
+                                                        image={
+                                                            product.primary_image_url
+                                                        }
+                                                        alt={product.name}
+                                                        className="h-12 w-12 rounded object-cover"
+                                                        discountPercent={
+                                                            discount?.percent
+                                                        }
+                                                    />
+                                                </td>
+                                                <td className="px-4 py-3">
+                                                    <Link
+                                                        href={route(
+                                                            'store.products.show',
+                                                            product.id,
+                                                        )}
+                                                        className="font-medium text-indigo-600 hover:underline"
+                                                    >
+                                                        {product.name}
+                                                    </Link>
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-600">
+                                                    {t(
+                                                        `enums.${product.product_type}`,
+                                                    ) ===
+                                                    `enums.${product.product_type}`
+                                                        ? product.product_type
+                                                        : t(
+                                                              `enums.${product.product_type}`,
+                                                          )}
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-600">
+                                                    {formatCurrency(
+                                                        product.base_price,
+                                                        product.currency,
                                                     )}
-                                                    className="font-medium text-indigo-600 hover:underline"
-                                                >
-                                                    {product.name}
-                                                </Link>
-                                            </td>
-                                            <td className="px-4 py-3 text-gray-600">
-                                                {t(`enums.${product.product_type}`) ===
-                                                `enums.${product.product_type}`
-                                                    ? product.product_type
-                                                    : t(
-                                                          `enums.${product.product_type}`,
-                                                      )}
-                                            </td>
-                                            <td className="px-4 py-3 text-gray-600">
-                                                {formatCurrency(
-                                                    product.base_price,
-                                                    product.currency,
-                                                )}
-                                            </td>
-                                            <td className="px-4 py-3 text-gray-600">
-                                                {t(`enums.${product.status}`) ===
-                                                `enums.${product.status}`
-                                                    ? product.status
-                                                    : t(`enums.${product.status}`)}
-                                            </td>
-                                        </tr>
-                                    ))
+                                                    {discount && (
+                                                        <ProductDiscountDetails
+                                                            basePrice={
+                                                                product.base_price
+                                                            }
+                                                            compareAtPrice={
+                                                                product.compare_at_price
+                                                            }
+                                                            currency={
+                                                                product.currency
+                                                            }
+                                                        />
+                                                    )}
+                                                </td>
+                                                <td className="px-4 py-3 text-gray-600">
+                                                    {t(
+                                                        `enums.${product.status}`,
+                                                    ) ===
+                                                    `enums.${product.status}`
+                                                        ? product.status
+                                                        : t(
+                                                              `enums.${product.status}`,
+                                                          )}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })
                                 )}
                             </tbody>
                         </table>

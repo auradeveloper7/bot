@@ -1,6 +1,7 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
 import Dropdown from '@/Components/Dropdown';
 import NavLink from '@/Components/NavLink';
+import { PLATFORM_NAV_LINKS } from '@/Components/PlatformNav';
 import ResponsiveNavLink from '@/Components/ResponsiveNavLink';
 import { I18nProvider, useI18n } from '@/i18n';
 import { Link, usePage } from '@inertiajs/react';
@@ -23,6 +24,7 @@ function AuthenticatedShell({
 }: PropsWithChildren<{ header?: ReactNode }>) {
     const page = usePage().props;
     const user = page.auth.user;
+    const isPlatformAdmin = user.role === 'platform_admin';
     const unreadCount = page.notifications?.unread_count ?? 0;
     const { dir, isFa, lang, setLang, t } = useI18n();
 
@@ -37,82 +39,114 @@ function AuthenticatedShell({
             <nav className="border-b border-gray-100 bg-white">
                 <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                     <div className="flex h-16 justify-between">
-                        <div className="flex">
+                        <div className="flex min-w-0 flex-1">
                             <div className="flex shrink-0 items-center">
                                 <Link href="/">
                                     <ApplicationLogo className="block h-9 w-auto fill-current text-gray-800" />
                                 </Link>
                             </div>
 
-                            <div className="hidden gap-8 sm:-my-px sm:ms-10 sm:flex">
-                                <NavLink
-                                    href={route('dashboard')}
-                                    active={route().current('dashboard')}
-                                >
-                                    {t('common.dashboard')}
-                                </NavLink>
-                                {user.role === 'platform_admin' && (
-                                    <NavLink
-                                        href={route('platform.overview')}
-                                        active={route().current('platform.*')}
-                                    >
-                                        {t('platform.title')}
-                                    </NavLink>
+                            <div className="hidden gap-4 sm:-my-px sm:ms-10 sm:flex sm:flex-wrap sm:items-center">
+                                {isPlatformAdmin ? (
+                                    PLATFORM_NAV_LINKS.map((link) => (
+                                        <NavLink
+                                            key={link.href}
+                                            href={route(link.href)}
+                                            active={route().current(link.active)}
+                                        >
+                                            {t(link.key)}
+                                        </NavLink>
+                                    ))
+                                ) : (
+                                    <>
+                                        <NavLink
+                                            href={route('dashboard')}
+                                            active={route().current('dashboard')}
+                                        >
+                                            {t('common.dashboard')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('store.settings.edit')}
+                                            active={route().current(
+                                                'store.settings.*',
+                                            )}
+                                        >
+                                            {t('common.storeSettings')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route(
+                                                'store.templates.catalog',
+                                            )}
+                                            active={route().current(
+                                                'store.templates.*',
+                                            )}
+                                        >
+                                            {t('common.templates')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route(
+                                                'store.features.catalog',
+                                            )}
+                                            active={route().current(
+                                                'store.features.*',
+                                            )}
+                                        >
+                                            {t('common.features')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route(
+                                                'store.entitlements.index',
+                                            )}
+                                            active={route().current(
+                                                'store.entitlements.*',
+                                            )}
+                                        >
+                                            {t('common.entitlements')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('store.billing.plans')}
+                                            active={route().current(
+                                                'store.billing.*',
+                                            )}
+                                        >
+                                            {t('common.billing')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('store.products.index')}
+                                            active={route().current(
+                                                'store.products.*',
+                                            )}
+                                        >
+                                            {t('common.products')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('store.shipping.show')}
+                                            active={route().current(
+                                                'store.shipping.*',
+                                            )}
+                                        >
+                                            {t('common.shipping')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route(
+                                                'store.referrals.settings',
+                                            )}
+                                            active={route().current(
+                                                'store.referrals.*',
+                                            )}
+                                        >
+                                            {t('common.referrals')}
+                                        </NavLink>
+                                        <NavLink
+                                            href={route('store.orders.index')}
+                                            active={route().current(
+                                                'store.orders.*',
+                                            )}
+                                        >
+                                            {t('common.orders')}
+                                        </NavLink>
+                                    </>
                                 )}
-                                <NavLink
-                                    href={route('store.settings.edit')}
-                                    active={route().current('store.settings.*')}
-                                >
-                                    {t('common.storeSettings')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.templates.catalog')}
-                                    active={route().current('store.templates.*')}
-                                >
-                                    {t('common.templates')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.features.catalog')}
-                                    active={route().current('store.features.*')}
-                                >
-                                    {t('common.features')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.entitlements.index')}
-                                    active={route().current('store.entitlements.*')}
-                                >
-                                    {t('common.entitlements')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.billing.plans')}
-                                    active={route().current('store.billing.*')}
-                                >
-                                    {t('common.billing')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.products.index')}
-                                    active={route().current('store.products.*')}
-                                >
-                                    {t('common.products')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.shipping.show')}
-                                    active={route().current('store.shipping.*')}
-                                >
-                                    {t('common.shipping')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.referrals.settings')}
-                                    active={route().current('store.referrals.*')}
-                                >
-                                    {t('common.referrals')}
-                                </NavLink>
-                                <NavLink
-                                    href={route('store.orders.index')}
-                                    active={route().current('store.orders.*')}
-                                >
-                                    {t('common.orders')}
-                                </NavLink>
                                 <NavLink
                                     href={route('notifications.index')}
                                     active={route().current('notifications.*')}
@@ -241,74 +275,92 @@ function AuthenticatedShell({
                     }
                 >
                     <div className="space-y-1 pb-3 pt-2">
-                        <ResponsiveNavLink
-                            href={route('dashboard')}
-                            active={route().current('dashboard')}
-                        >
-                            {t('common.dashboard')}
-                        </ResponsiveNavLink>
-                        {user.role === 'platform_admin' && (
-                            <ResponsiveNavLink
-                                href={route('platform.overview')}
-                                active={route().current('platform.*')}
-                            >
-                                {t('platform.title')}
-                            </ResponsiveNavLink>
+                        {isPlatformAdmin ? (
+                            PLATFORM_NAV_LINKS.map((link) => (
+                                <ResponsiveNavLink
+                                    key={link.href}
+                                    href={route(link.href)}
+                                    active={route().current(link.active)}
+                                >
+                                    {t(link.key)}
+                                </ResponsiveNavLink>
+                            ))
+                        ) : (
+                            <>
+                                <ResponsiveNavLink
+                                    href={route('dashboard')}
+                                    active={route().current('dashboard')}
+                                >
+                                    {t('common.dashboard')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.settings.edit')}
+                                    active={route().current('store.settings.*')}
+                                >
+                                    {t('common.storeSettings')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.templates.catalog')}
+                                    active={route().current(
+                                        'store.templates.*',
+                                    )}
+                                >
+                                    {t('common.templates')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.features.catalog')}
+                                    active={route().current(
+                                        'store.features.*',
+                                    )}
+                                >
+                                    {t('common.features')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.entitlements.index')}
+                                    active={route().current(
+                                        'store.entitlements.*',
+                                    )}
+                                >
+                                    {t('common.entitlements')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.billing.plans')}
+                                    active={route().current('store.billing.*')}
+                                >
+                                    {t('common.billing')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.products.index')}
+                                    active={route().current(
+                                        'store.products.*',
+                                    )}
+                                >
+                                    {t('common.products')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.shipping.show')}
+                                    active={route().current(
+                                        'store.shipping.*',
+                                    )}
+                                >
+                                    {t('common.shipping')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.referrals.settings')}
+                                    active={route().current(
+                                        'store.referrals.*',
+                                    )}
+                                >
+                                    {t('common.referrals')}
+                                </ResponsiveNavLink>
+                                <ResponsiveNavLink
+                                    href={route('store.orders.index')}
+                                    active={route().current('store.orders.*')}
+                                >
+                                    {t('common.orders')}
+                                </ResponsiveNavLink>
+                            </>
                         )}
-                        <ResponsiveNavLink
-                            href={route('store.settings.edit')}
-                            active={route().current('store.settings.*')}
-                        >
-                            {t('common.storeSettings')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.templates.catalog')}
-                            active={route().current('store.templates.*')}
-                        >
-                            {t('common.templates')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.features.catalog')}
-                            active={route().current('store.features.*')}
-                        >
-                            {t('common.features')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.entitlements.index')}
-                            active={route().current('store.entitlements.*')}
-                        >
-                            {t('common.entitlements')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.billing.plans')}
-                            active={route().current('store.billing.*')}
-                        >
-                            {t('common.billing')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.products.index')}
-                            active={route().current('store.products.*')}
-                        >
-                            {t('common.products')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.shipping.show')}
-                            active={route().current('store.shipping.*')}
-                        >
-                            {t('common.shipping')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.referrals.settings')}
-                            active={route().current('store.referrals.*')}
-                        >
-                            {t('common.referrals')}
-                        </ResponsiveNavLink>
-                        <ResponsiveNavLink
-                            href={route('store.orders.index')}
-                            active={route().current('store.orders.*')}
-                        >
-                            {t('common.orders')}
-                        </ResponsiveNavLink>
                         <ResponsiveNavLink
                             href={route('notifications.index')}
                             active={route().current('notifications.*')}
