@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Demo product">
+  <defs>
+    <linearGradient id="g" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1e3a8a"/>
+      <stop offset="100%" stop-color="#3b82f6"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="800" fill="url(#g)"/>
+  <path d="M250 520 L400 220 L550 520 Z" fill="#dbeafe" opacity="0.9"/>
+  <rect x="300" y="560" width="200" height="20" rx="10" fill="#bfdbfe" opacity="0.55"/>
+</svg>

@@ -1,5 +1,11 @@
 import ApplicationLogo from '@/Components/ApplicationLogo';
+import { ProductImagePlaceholder } from '@/Components/ProductThumb';
+import PublicButton from '@/Components/Public/PublicButton';
+import PublicCard from '@/Components/Public/PublicCard';
+import PublicContainer from '@/Components/Public/PublicContainer';
+import ThemeSwitcher from '@/Components/Public/ThemeSwitcher';
 import { I18nProvider, useI18n } from '@/i18n';
+import { ThemeProvider } from '@/theme/ThemeProvider';
 import { PageProps } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
@@ -11,9 +17,11 @@ type WelcomeProps = PageProps<{
 
 export default function Welcome(props: WelcomeProps) {
     return (
-        <I18nProvider>
-            <LandingPage {...props} />
-        </I18nProvider>
+        <ThemeProvider>
+            <I18nProvider>
+                <LandingPage {...props} />
+            </I18nProvider>
+        </ThemeProvider>
     );
 }
 
@@ -94,29 +102,53 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
         t('landing.templates.placeholders.catalog'),
     ];
 
+    const langSwitcher = (
+        <div className="flex items-center gap-1 text-xs text-public-muted">
+            <button
+                type="button"
+                className={
+                    lang === 'fa' ? 'font-semibold text-public-fg' : ''
+                }
+                onClick={() => setLang('fa')}
+            >
+                {t('common.persian')}
+            </button>
+            <span>/</span>
+            <button
+                type="button"
+                className={
+                    lang === 'en' ? 'font-semibold text-public-fg' : ''
+                }
+                onClick={() => setLang('en')}
+            >
+                {t('common.english')}
+            </button>
+        </div>
+    );
+
     return (
         <>
             <Head title={t('landing.metaTitle')} />
             <div
                 dir={dir}
-                className={`min-h-screen bg-slate-50 text-slate-900 ${isFa ? 'text-right' : 'text-left'}`}
+                className={`min-h-screen bg-public-bg text-public-fg ${isFa ? 'text-right' : 'text-left'}`}
             >
-                <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-                    <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+                <header className="sticky top-0 z-40 border-b border-public-border bg-public-elevated/90 backdrop-blur">
+                    <PublicContainer className="flex items-center justify-between gap-4 py-3">
                         <a
                             href="#home"
-                            className="flex items-center gap-2 font-semibold text-slate-900"
+                            className="flex items-center gap-2 font-semibold text-public-fg"
                         >
-                            <ApplicationLogo className="h-8 w-8 fill-current text-indigo-600" />
+                            <ApplicationLogo className="h-8 w-8 fill-current text-public-primary" />
                             <span>{t('landing.brand')}</span>
                         </a>
 
-                        <nav className="hidden items-center gap-6 text-sm text-slate-600 lg:flex">
+                        <nav className="hidden items-center gap-6 text-sm text-public-muted lg:flex">
                             {navLinks.map((link) => (
                                 <a
                                     key={link.href}
                                     href={link.href}
-                                    className="transition hover:text-indigo-600"
+                                    className="transition hover:text-public-primary"
                                 >
                                     {link.label}
                                 </a>
@@ -124,63 +156,38 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                         </nav>
 
                         <div className="flex items-center gap-2 sm:gap-3">
-                            <div className="hidden items-center gap-1 text-xs text-slate-500 sm:flex">
-                                <button
-                                    type="button"
-                                    className={
-                                        lang === 'fa'
-                                            ? 'font-semibold text-slate-900'
-                                            : ''
-                                    }
-                                    onClick={() => setLang('fa')}
-                                >
-                                    {t('common.persian')}
-                                </button>
-                                <span>/</span>
-                                <button
-                                    type="button"
-                                    className={
-                                        lang === 'en'
-                                            ? 'font-semibold text-slate-900'
-                                            : ''
-                                    }
-                                    onClick={() => setLang('en')}
-                                >
-                                    {t('common.english')}
-                                </button>
-                            </div>
+                            <div className="hidden sm:block">{langSwitcher}</div>
+
+                            <ThemeSwitcher className="hidden lg:inline-flex" />
 
                             {isAuthed ? (
-                                <Link
-                                    href={route('dashboard')}
-                                    className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500"
-                                >
+                                <PublicButton href={route('dashboard')}>
                                     {t('common.dashboard')}
-                                </Link>
+                                </PublicButton>
                             ) : (
                                 <>
                                     {canLogin && (
-                                        <Link
+                                        <PublicButton
                                             href={route('login')}
-                                            className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex"
+                                            variant="ghost"
+                                            className="hidden sm:inline-flex"
                                         >
                                             {t('landing.nav.login')}
-                                        </Link>
+                                        </PublicButton>
                                     )}
                                     {canRegister && (
-                                        <Link
+                                        <PublicButton
                                             href={route('register')}
-                                            className="rounded-lg bg-indigo-600 px-3 py-2 text-sm font-medium text-white shadow-sm hover:bg-indigo-500"
                                         >
                                             {t('landing.nav.startFree')}
-                                        </Link>
+                                        </PublicButton>
                                     )}
                                 </>
                             )}
 
                             <button
                                 type="button"
-                                className="inline-flex rounded-lg border border-slate-200 p-2 text-slate-600 lg:hidden"
+                                className="inline-flex rounded-public border border-public-border p-2 text-public-muted lg:hidden"
                                 aria-expanded={menuOpen}
                                 aria-label={t('landing.nav.menu')}
                                 onClick={() => setMenuOpen((open) => !open)}
@@ -210,50 +217,29 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                                 </svg>
                             </button>
                         </div>
-                    </div>
+                    </PublicContainer>
 
                     {menuOpen && (
-                        <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
+                        <div className="border-t border-public-border bg-public-elevated px-4 py-4 lg:hidden">
                             <div className="flex flex-col gap-3 text-sm">
                                 {navLinks.map((link) => (
                                     <a
                                         key={link.href}
                                         href={link.href}
-                                        className="rounded-lg px-2 py-2 text-slate-700 hover:bg-slate-50"
+                                        className="rounded-public px-2 py-2 text-public-fg hover:bg-public-overlay"
                                         onClick={() => setMenuOpen(false)}
                                     >
                                         {link.label}
                                     </a>
                                 ))}
-                                <div className="flex items-center gap-2 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                                    <button
-                                        type="button"
-                                        className={
-                                            lang === 'fa'
-                                                ? 'font-semibold text-slate-900'
-                                                : ''
-                                        }
-                                        onClick={() => setLang('fa')}
-                                    >
-                                        {t('common.persian')}
-                                    </button>
-                                    <span>/</span>
-                                    <button
-                                        type="button"
-                                        className={
-                                            lang === 'en'
-                                                ? 'font-semibold text-slate-900'
-                                                : ''
-                                        }
-                                        onClick={() => setLang('en')}
-                                    >
-                                        {t('common.english')}
-                                    </button>
+                                <div className="border-t border-public-border pt-3">
+                                    {langSwitcher}
                                 </div>
+                                <ThemeSwitcher className="w-fit" />
                                 {!isAuthed && canLogin && (
                                     <Link
                                         href={route('login')}
-                                        className="rounded-lg px-2 py-2 text-slate-700 hover:bg-slate-50"
+                                        className="rounded-public px-2 py-2 text-public-fg hover:bg-public-overlay"
                                     >
                                         {t('landing.nav.login')}
                                     </Link>
@@ -266,242 +252,362 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                 <main>
                     <section
                         id="home"
-                        className="relative overflow-hidden bg-gradient-to-b from-indigo-50 via-white to-slate-50"
+                        className="relative overflow-hidden bg-public-hero"
                     >
-                        <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-2 lg:items-center lg:px-8 lg:py-20">
-                            <div className="space-y-6">
-                                <p className="inline-flex rounded-full border border-indigo-100 bg-white px-3 py-1 text-xs font-medium text-indigo-700 shadow-sm">
+                        <PublicContainer className="grid gap-6 py-8 lg:grid-cols-2 lg:items-center lg:gap-8 lg:py-10">
+                            <div className="space-y-4">
+                                <p className="inline-flex rounded-full border border-public-border bg-public-elevated px-3 py-1 text-xs font-medium text-public-soft-fg shadow-public-sm">
                                     {t('landing.hero.badge')}
                                 </p>
-                                <h1 className="text-3xl font-bold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl">
+                                <h1 className="text-3xl font-bold leading-tight tracking-tight text-public-hero-fg sm:text-4xl">
                                     {t('landing.hero.title')}
                                 </h1>
-                                <p className="max-w-xl text-base leading-7 text-slate-600 sm:text-lg">
+                                <p className="max-w-xl text-base leading-7 text-public-hero-muted">
                                     {t('landing.hero.subtitle')}
                                 </p>
                                 <div className="flex flex-wrap gap-3">
                                     {isAuthed ? (
-                                        <Link
+                                        <PublicButton
                                             href={route('dashboard')}
-                                            className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
                                         >
                                             {t('common.dashboard')}
-                                        </Link>
+                                        </PublicButton>
                                     ) : (
                                         canRegister && (
-                                            <Link
+                                            <PublicButton
                                                 href={route('register')}
-                                                className="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm hover:bg-indigo-500"
                                             >
                                                 {t('landing.hero.ctaStart')}
-                                            </Link>
+                                            </PublicButton>
                                         )
                                     )}
-                                    <button
-                                        type="button"
+                                    <PublicButton
+                                        variant="secondary"
                                         disabled
-                                        className="inline-flex cursor-not-allowed items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-400"
-                                        title={t('landing.hero.demoUnavailable')}
+                                        title={t(
+                                            'landing.hero.demoUnavailable',
+                                        )}
                                     >
                                         {t('landing.hero.ctaDemo')}
-                                    </button>
+                                    </PublicButton>
                                 </div>
+                                <p className="text-xs leading-5 text-public-hero-muted">
+                                    {t('landing.hero.demoUnavailable')}
+                                </p>
                             </div>
 
                             <div className="relative mx-auto w-full max-w-lg">
-                                <div className="absolute inset-0 -translate-y-4 rounded-[2rem] bg-gradient-to-br from-indigo-200/50 to-sky-100/40 blur-2xl" />
-                                <div className="relative grid gap-4">
-                                    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-lg shadow-slate-200/60">
-                                        <div className="mb-3 flex items-center justify-between">
-                                            <div className="h-3 w-24 rounded-full bg-slate-200" />
-                                            <div className="h-6 w-16 rounded-full bg-indigo-100" />
+                                <div className="relative grid gap-3">
+                                    <PublicCard className="p-3 shadow-public">
+                                        <div className="mb-2 flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-2">
+                                                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-public-primary text-xs font-bold text-public-primary-fg">
+                                                    A
+                                                </div>
+                                                <div>
+                                                    <p className="text-xs font-semibold text-public-fg">
+                                                        {t(
+                                                            'landing.hero.mock.storeName',
+                                                        )}
+                                                    </p>
+                                                    <p className="text-[10px] text-public-muted">
+                                                        {t(
+                                                            'landing.hero.mock.storefront',
+                                                        )}
+                                                    </p>
+                                                </div>
+                                            </div>
+                                            <span className="rounded-full bg-public-soft px-2 py-0.5 text-[10px] font-medium text-public-soft-fg">
+                                                {t(
+                                                    'landing.hero.mock.catalogBadge',
+                                                )}
+                                            </span>
                                         </div>
                                         <div className="grid grid-cols-3 gap-2">
-                                            {[1, 2, 3].map((item) => (
+                                            {[
+                                                {
+                                                    name: t(
+                                                        'landing.hero.mock.products.one',
+                                                    ),
+                                                    price: t(
+                                                        'landing.hero.mock.prices.one',
+                                                    ),
+                                                },
+                                                {
+                                                    name: t(
+                                                        'landing.hero.mock.products.two',
+                                                    ),
+                                                    price: t(
+                                                        'landing.hero.mock.prices.two',
+                                                    ),
+                                                },
+                                                {
+                                                    name: t(
+                                                        'landing.hero.mock.products.three',
+                                                    ),
+                                                    price: t(
+                                                        'landing.hero.mock.prices.three',
+                                                    ),
+                                                },
+                                            ].map((product) => (
                                                 <div
-                                                    key={item}
-                                                    className="rounded-xl border border-slate-100 bg-slate-50 p-3"
+                                                    key={product.name}
+                                                    className="overflow-hidden rounded-xl border border-public-border bg-public-bg shadow-public-sm"
                                                 >
-                                                    <div className="mb-2 aspect-square rounded-lg bg-gradient-to-br from-indigo-100 to-slate-100" />
-                                                    <div className="h-2 w-full rounded bg-slate-200" />
-                                                    <div className="mt-1 h-2 w-1/2 rounded bg-slate-100" />
+                                                    <div className="flex aspect-square items-center justify-center bg-public-soft">
+                                                        <ProductImagePlaceholder className="h-full w-full text-[10px]" />
+                                                    </div>
+                                                    <div className="space-y-1 p-2">
+                                                        <p className="truncate text-[11px] font-medium text-public-fg">
+                                                            {product.name}
+                                                        </p>
+                                                        <p className="text-[10px] font-semibold text-public-primary">
+                                                            {product.price}
+                                                        </p>
+                                                    </div>
                                                 </div>
                                             ))}
                                         </div>
-                                        <p className="mt-3 text-xs font-medium text-slate-500">
-                                            {t('landing.hero.mock.storefront')}
-                                        </p>
-                                    </div>
+                                    </PublicCard>
 
-                                    <div className="grid grid-cols-2 gap-4">
-                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-md">
-                                            <div className="mx-auto mb-3 h-40 w-24 rounded-[1.5rem] border-4 border-slate-800 bg-slate-50 p-2">
-                                                <div className="mb-2 h-2 w-8 rounded-full bg-slate-300" />
-                                                <div className="space-y-2">
-                                                    <div className="h-8 rounded-lg bg-indigo-100" />
-                                                    <div className="h-8 rounded-lg bg-slate-100" />
-                                                    <div className="h-8 rounded-lg bg-slate-100" />
+                                    <div className="grid grid-cols-2 gap-3">
+                                        <PublicCard className="p-3">
+                                            <div className="mx-auto w-[7.25rem] rounded-[1.35rem] border-[3px] border-public-border-strong bg-public-fg p-1.5 shadow-inner">
+                                                <div className="overflow-hidden rounded-[1rem] bg-public-elevated">
+                                                    <div className="flex items-center justify-between bg-public-primary px-2 py-1.5">
+                                                        <span className="text-[9px] font-semibold text-public-primary-fg">
+                                                            {t(
+                                                                'landing.hero.mock.miniappTitle',
+                                                            )}
+                                                        </span>
+                                                        <span className="h-1.5 w-1.5 rounded-full bg-public-primary-fg/80" />
+                                                    </div>
+                                                    <div className="space-y-1.5 p-2">
+                                                        <div className="rounded-lg bg-public-soft px-2 py-1.5">
+                                                            <p className="text-[9px] font-semibold text-public-soft-fg">
+                                                                {t(
+                                                                    'landing.hero.mock.miniappHome',
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                        <div className="grid grid-cols-2 gap-1">
+                                                            <div className="rounded-md border border-public-border bg-public-bg p-1">
+                                                                <div className="mb-1 aspect-square rounded bg-public-soft" />
+                                                                <div className="h-1 rounded bg-public-border" />
+                                                            </div>
+                                                            <div className="rounded-md border border-public-border bg-public-bg p-1">
+                                                                <div className="mb-1 aspect-square rounded bg-public-soft" />
+                                                                <div className="h-1 rounded bg-public-border" />
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex justify-around border-t border-public-border pt-1">
+                                                            <span className="h-1 w-3 rounded bg-public-primary" />
+                                                            <span className="h-1 w-3 rounded bg-public-border" />
+                                                            <span className="h-1 w-3 rounded bg-public-border" />
+                                                        </div>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <p className="text-center text-xs font-medium text-slate-500">
+                                            <p className="mt-2 text-center text-[11px] font-medium text-public-muted">
                                                 {t('landing.hero.mock.miniapp')}
                                             </p>
-                                        </div>
-                                        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-md">
-                                            <div className="mb-3 space-y-2">
-                                                <div className="flex items-center justify-between rounded-lg bg-emerald-50 px-3 py-2">
-                                                    <span className="h-2 w-16 rounded bg-emerald-200" />
-                                                    <span className="h-2 w-8 rounded bg-emerald-300" />
-                                                </div>
-                                                <div className="flex items-center justify-between rounded-lg bg-amber-50 px-3 py-2">
-                                                    <span className="h-2 w-20 rounded bg-amber-200" />
-                                                    <span className="h-2 w-8 rounded bg-amber-300" />
-                                                </div>
-                                                <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2">
-                                                    <span className="h-2 w-14 rounded bg-slate-200" />
-                                                    <span className="h-2 w-8 rounded bg-slate-300" />
-                                                </div>
-                                            </div>
-                                            <p className="text-xs font-medium text-slate-500">
+                                        </PublicCard>
+
+                                        <PublicCard className="p-3">
+                                            <p className="mb-2 text-[11px] font-semibold text-public-fg">
                                                 {t('landing.hero.mock.orders')}
                                             </p>
-                                        </div>
+                                            <div className="space-y-1.5">
+                                                {[
+                                                    {
+                                                        id: t(
+                                                            'landing.hero.mock.orderRows.one.id',
+                                                        ),
+                                                        status: t(
+                                                            'landing.hero.mock.orderRows.one.status',
+                                                        ),
+                                                        tone: 'bg-public-success-soft text-public-success',
+                                                    },
+                                                    {
+                                                        id: t(
+                                                            'landing.hero.mock.orderRows.two.id',
+                                                        ),
+                                                        status: t(
+                                                            'landing.hero.mock.orderRows.two.status',
+                                                        ),
+                                                        tone: 'bg-public-soft text-public-soft-fg',
+                                                    },
+                                                    {
+                                                        id: t(
+                                                            'landing.hero.mock.orderRows.three.id',
+                                                        ),
+                                                        status: t(
+                                                            'landing.hero.mock.orderRows.three.status',
+                                                        ),
+                                                        tone: 'bg-public-soft text-public-primary',
+                                                    },
+                                                ].map((row) => (
+                                                    <div
+                                                        key={row.id}
+                                                        className="flex items-center justify-between gap-2 rounded-lg border border-public-border bg-public-bg px-2 py-1.5"
+                                                    >
+                                                        <div className="min-w-0">
+                                                            <p className="truncate text-[10px] font-medium text-public-fg">
+                                                                {row.id}
+                                                            </p>
+                                                            <p className="text-[9px] text-public-muted">
+                                                                {t(
+                                                                    'landing.hero.mock.orderHint',
+                                                                )}
+                                                            </p>
+                                                        </div>
+                                                        <span
+                                                            className={`shrink-0 rounded-full px-1.5 py-0.5 text-[9px] font-semibold ${row.tone}`}
+                                                        >
+                                                            {row.status}
+                                                        </span>
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        </PublicCard>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </PublicContainer>
                     </section>
 
-                    <section id="features" className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+                    <PublicContainer
+                        as="section"
+                        id="features"
+                        className="py-12"
+                    >
                         <div className="mx-auto max-w-2xl text-center">
-                            <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+                            <h2 className="text-2xl font-bold text-public-fg sm:text-3xl">
                                 {t('landing.features.title')}
                             </h2>
-                            <p className="mt-3 text-slate-600">
+                            <p className="mt-3 text-public-muted">
                                 {t('landing.features.subtitle')}
                             </p>
                         </div>
                         <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                             {features.map((feature) => (
-                                <article
+                                <PublicCard
                                     key={feature.title}
-                                    className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+                                    as="article"
                                 >
-                                    <div className="mb-4 h-10 w-10 rounded-xl bg-indigo-50 ring-1 ring-indigo-100" />
-                                    <h3 className="text-base font-semibold text-slate-900">
+                                    <div className="mb-4 h-10 w-10 rounded-xl bg-public-soft ring-1 ring-public-border" />
+                                    <h3 className="text-base font-semibold text-public-fg">
                                         {feature.title}
                                     </h3>
-                                    <p className="mt-2 text-sm leading-6 text-slate-600">
+                                    <p className="mt-2 text-sm leading-6 text-public-muted">
                                         {feature.body}
                                     </p>
-                                </article>
+                                </PublicCard>
                             ))}
                         </div>
-                    </section>
+                    </PublicContainer>
 
                     <section
                         id="templates"
-                        className="border-y border-slate-200 bg-white"
+                        className="border-y border-public-border bg-public-elevated"
                     >
-                        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+                        <PublicContainer className="py-12 lg:py-16">
                             <div className="mx-auto max-w-2xl text-center">
-                                <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+                                <h2 className="text-2xl font-bold text-public-fg sm:text-3xl">
                                     {t('landing.templates.title')}
                                 </h2>
-                                <p className="mt-3 text-slate-600">
+                                <p className="mt-3 text-public-muted">
                                     {t('landing.templates.subtitle')}
                                 </p>
                             </div>
                             <div className="mt-10 grid gap-4 sm:grid-cols-3">
-                                {templatePlaceholders.map((name, index) => (
+                                {templatePlaceholders.map((name) => (
                                     <div
                                         key={name}
-                                        className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 shadow-sm"
+                                        className="overflow-hidden rounded-public border border-public-border bg-public-bg shadow-public-sm"
                                     >
-                                        <div
-                                            className={`aspect-[4/3] bg-gradient-to-br ${
-                                                index === 0
-                                                    ? 'from-indigo-100 to-white'
-                                                    : index === 1
-                                                      ? 'from-sky-100 to-white'
-                                                      : 'from-emerald-100 to-white'
-                                            }`}
-                                        />
-                                        <div className="border-t border-slate-200 bg-white px-4 py-3">
-                                            <p className="text-sm font-medium text-slate-800">
+                                        <div className="aspect-[4/3] bg-public-soft" />
+                                        <div className="border-t border-public-border bg-public-elevated px-4 py-3">
+                                            <p className="text-sm font-medium text-public-fg">
                                                 {name}
                                             </p>
-                                            <p className="mt-1 text-xs text-slate-500">
-                                                {t('landing.templates.previewHint')}
+                                            <p className="mt-1 text-xs text-public-muted">
+                                                {t(
+                                                    'landing.templates.previewHint',
+                                                )}
                                             </p>
                                         </div>
                                     </div>
                                 ))}
                             </div>
-                        </div>
+                        </PublicContainer>
                     </section>
 
-                    <section
+                    <PublicContainer
+                        as="section"
                         id="how-it-works"
-                        className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8"
+                        className="py-12 lg:py-16"
                     >
                         <div className="mx-auto max-w-2xl text-center">
-                            <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+                            <h2 className="text-2xl font-bold text-public-fg sm:text-3xl">
                                 {t('landing.howItWorks.title')}
                             </h2>
-                            <p className="mt-3 text-slate-600">
+                            <p className="mt-3 text-public-muted">
                                 {t('landing.howItWorks.subtitle')}
                             </p>
                         </div>
                         <ol className="mt-10 grid gap-4 sm:grid-cols-5">
                             {steps.map((step, index) => (
-                                <li
-                                    key={step}
-                                    className="rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm"
-                                >
-                                    <div className="mx-auto mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-indigo-600 text-sm font-semibold text-white">
-                                        {index + 1}
-                                    </div>
-                                    <p className="text-sm font-medium text-slate-800">
-                                        {step}
-                                    </p>
+                                <li key={step}>
+                                    <PublicCard className="h-full text-center">
+                                        <div className="mx-auto mb-3 flex h-8 w-8 items-center justify-center rounded-full bg-public-primary text-sm font-semibold text-public-primary-fg">
+                                            {index + 1}
+                                        </div>
+                                        <p className="text-sm font-medium text-public-fg">
+                                            {step}
+                                        </p>
+                                    </PublicCard>
                                 </li>
                             ))}
                         </ol>
-                    </section>
+                    </PublicContainer>
 
                     <section
                         id="pricing"
-                        className="border-y border-slate-200 bg-gradient-to-b from-slate-50 to-white"
+                        className="border-y border-public-border bg-public-bg"
                     >
-                        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8">
+                        <PublicContainer className="py-12 lg:py-16">
                             <div className="mx-auto max-w-2xl text-center">
-                                <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+                                <h2 className="text-2xl font-bold text-public-fg sm:text-3xl">
                                     {t('landing.pricing.title')}
                                 </h2>
-                                <p className="mt-3 text-slate-600">
+                                <p className="mt-3 text-public-muted">
                                     {t('landing.pricing.subtitle')}
                                 </p>
                             </div>
-                            <div className="mx-auto mt-10 max-w-xl rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center shadow-sm">
-                                <p className="text-sm text-slate-600">
+                            <PublicCard className="mx-auto mt-10 max-w-xl border-dashed py-12 text-center">
+                                <p className="text-sm text-public-muted">
                                     {t('landing.pricing.empty')}
                                 </p>
                                 {!isAuthed && canRegister && (
-                                    <Link
+                                    <PublicButton
                                         href={route('register')}
-                                        className="mt-5 inline-flex rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white hover:bg-indigo-500"
+                                        className="mt-5"
                                     >
                                         {t('landing.pricing.cta')}
-                                    </Link>
+                                    </PublicButton>
                                 )}
-                            </div>
-                        </div>
+                            </PublicCard>
+                        </PublicContainer>
                     </section>
 
-                    <section id="faq" className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
+                    <PublicContainer
+                        as="section"
+                        id="faq"
+                        className="max-w-3xl py-12 lg:py-16"
+                    >
                         <div className="text-center">
-                            <h2 className="text-2xl font-bold text-slate-900 sm:text-3xl">
+                            <h2 className="text-2xl font-bold text-public-fg sm:text-3xl">
                                 {t('landing.faq.title')}
                             </h2>
                         </div>
@@ -509,36 +615,36 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                             {faqs.map((item) => (
                                 <details
                                     key={item.q}
-                                    className="group rounded-2xl border border-slate-200 bg-white p-4 shadow-sm open:shadow-md"
+                                    className="group rounded-public border border-public-border bg-public-elevated p-5 shadow-public-sm open:shadow-public"
                                 >
-                                    <summary className="cursor-pointer list-none text-sm font-semibold text-slate-900 marker:content-none">
+                                    <summary className="cursor-pointer list-none text-sm font-semibold text-public-fg marker:content-none">
                                         {item.q}
                                     </summary>
-                                    <p className="mt-3 text-sm leading-6 text-slate-600">
+                                    <p className="mt-3 text-sm leading-6 text-public-muted">
                                         {item.a}
                                     </p>
                                 </details>
                             ))}
                         </div>
-                    </section>
+                    </PublicContainer>
                 </main>
 
-                <footer className="border-t border-slate-200 bg-white">
-                    <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-4 lg:px-8">
+                <footer className="border-t border-public-border bg-public-elevated">
+                    <PublicContainer className="grid gap-8 py-12 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="sm:col-span-2 lg:col-span-1">
-                            <div className="flex items-center gap-2 font-semibold text-slate-900">
-                                <ApplicationLogo className="h-7 w-7 fill-current text-indigo-600" />
+                            <div className="flex items-center gap-2 font-semibold text-public-fg">
+                                <ApplicationLogo className="h-7 w-7 fill-current text-public-primary" />
                                 <span>{t('landing.brand')}</span>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-slate-600">
+                            <p className="mt-3 text-sm leading-6 text-public-muted">
                                 {t('landing.footer.about')}
                             </p>
                         </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-slate-900">
+                            <h3 className="text-sm font-semibold text-public-fg">
                                 {t('landing.footer.links')}
                             </h3>
-                            <ul className="mt-3 space-y-2 text-sm text-slate-600">
+                            <ul className="mt-3 space-y-2 text-sm text-public-muted">
                                 <li>
                                     <span>{t('landing.footer.contact')}</span>
                                 </li>
@@ -551,15 +657,15 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                             </ul>
                         </div>
                         <div>
-                            <h3 className="text-sm font-semibold text-slate-900">
+                            <h3 className="text-sm font-semibold text-public-fg">
                                 {t('landing.footer.account')}
                             </h3>
-                            <ul className="mt-3 space-y-2 text-sm text-slate-600">
+                            <ul className="mt-3 space-y-2 text-sm text-public-muted">
                                 {isAuthed ? (
                                     <li>
                                         <Link
                                             href={route('dashboard')}
-                                            className="hover:text-indigo-600"
+                                            className="hover:text-public-primary"
                                         >
                                             {t('common.dashboard')}
                                         </Link>
@@ -570,7 +676,7 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                                             <li>
                                                 <Link
                                                     href={route('login')}
-                                                    className="hover:text-indigo-600"
+                                                    className="hover:text-public-primary"
                                                 >
                                                     {t('landing.nav.login')}
                                                 </Link>
@@ -580,7 +686,7 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                                             <li>
                                                 <Link
                                                     href={route('register')}
-                                                    className="hover:text-indigo-600"
+                                                    className="hover:text-public-primary"
                                                 >
                                                     {t('landing.nav.register')}
                                                 </Link>
@@ -590,8 +696,8 @@ function LandingPage({ auth, canLogin, canRegister }: WelcomeProps) {
                                 )}
                             </ul>
                         </div>
-                    </div>
-                    <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-500">
+                    </PublicContainer>
+                    <div className="border-t border-public-border py-4 text-center text-xs text-public-muted">
                         {t('landing.footer.copyright')}
                     </div>
                 </footer>

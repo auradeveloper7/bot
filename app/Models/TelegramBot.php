@@ -18,12 +18,15 @@ class TelegramBot extends Model
      */
     protected $fillable = [
         'store_id',
+        'webhook_public_id',
         'telegram_bot_id',
         'username',
         'display_name',
         'connection_status',
         'verified_at',
         'last_checked_at',
+        'webhook_synced_at',
+        'menu_button_synced_at',
     ];
 
     /**
@@ -31,6 +34,7 @@ class TelegramBot extends Model
      */
     protected $hidden = [
         'bot_token',
+        'webhook_secret',
     ];
 
     /**
@@ -40,9 +44,12 @@ class TelegramBot extends Model
     {
         return [
             'bot_token' => 'encrypted',
+            'webhook_secret' => 'encrypted',
             'connection_status' => TelegramBotConnectionStatus::class,
             'verified_at' => 'datetime',
             'last_checked_at' => 'datetime',
+            'webhook_synced_at' => 'datetime',
+            'menu_button_synced_at' => 'datetime',
             'telegram_bot_id' => 'integer',
         ];
     }
@@ -53,7 +60,7 @@ class TelegramBot extends Model
     }
 
     /**
-     * Safe public metadata — never includes the token.
+     * Safe public metadata — never includes tokens or webhook secrets.
      *
      * @return array<string, mixed>
      */
@@ -68,12 +75,22 @@ class TelegramBot extends Model
             'verified_at' => $this->verified_at?->toIso8601String(),
             'last_checked_at' => $this->last_checked_at?->toIso8601String(),
             'has_token' => $this->hasStoredToken(),
+            'webhook_configured' => $this->hasWebhookSecret() && is_string($this->webhook_public_id) && $this->webhook_public_id !== '',
+            'webhook_synced_at' => $this->webhook_synced_at?->toIso8601String(),
+            'menu_button_synced_at' => $this->menu_button_synced_at?->toIso8601String(),
         ];
     }
 
     public function hasStoredToken(): bool
     {
         $raw = $this->attributes['bot_token'] ?? null;
+
+        return is_string($raw) && $raw !== '';
+    }
+
+    public function hasWebhookSecret(): bool
+    {
+        $raw = $this->attributes['webhook_secret'] ?? null;
 
         return is_string($raw) && $raw !== '';
     }
@@ -87,11 +104,24 @@ class TelegramBot extends Model
     }
 
     /**
+     * Internal use only. Not for serialization.
+     */
+    public function plaintextWebhookSecret(): ?string
+    {
+        return $this->webhook_secret;
+    }
+
+    /**
      * @param  array<string, mixed>  $attributes
      */
     public function setRawToken(?string $token): void
     {
         $this->bot_token = $token;
+    }
+
+    public function setWebhookSecret(?string $secret): void
+    {
+        $this->webhook_secret = $secret;
     }
 
     /**
@@ -100,7 +130,7 @@ class TelegramBot extends Model
     public function toArray(): array
     {
         $array = parent::toArray();
-        unset($array['bot_token']);
+        unset($array['bot_token'], $array['webhook_secret']);
 
         return $array;
     }

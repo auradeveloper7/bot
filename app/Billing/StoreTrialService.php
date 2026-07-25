@@ -2,13 +2,13 @@
 
 namespace App\Billing;
 
+use App\Entitlements\StoreEntitlementService;
 use App\Enums\EntitlementStatus;
 use App\Enums\EntitlementType;
 use App\Enums\PlanStatus;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use App\Enums\TrialStatus;
-use App\Entitlements\StoreEntitlementService;
 use App\Models\Feature;
 use App\Models\Store;
 use App\Models\StoreEntitlement;
@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\NotificationDispatcher;
 use App\Rules\BusinessRuleEngine;
 use App\Rules\EvaluationContext;
+use App\Telegram\TelegramOperationalEventPublisher;
 use App\Tenancy\CurrentStoreResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -36,6 +37,7 @@ final class StoreTrialService
         private readonly BusinessRuleEngine $rules,
         private readonly StoreEntitlementService $entitlements,
         private readonly NotificationDispatcher $notifications,
+        private readonly TelegramOperationalEventPublisher $telegramEvents,
     ) {}
 
     public function resolveCurrentStore(User $actor): Store
@@ -181,6 +183,7 @@ final class StoreTrialService
 
             $cancelled = $row->refresh()->load('plan');
             $this->notifications->notifyTrialEvent($cancelled, 'cancelled');
+            $this->telegramEvents->publishTrialWarning($cancelled, 'cancelled');
 
             return $cancelled;
         });
@@ -242,8 +245,32 @@ final class StoreTrialService
                 );
 
                 $this->notifications->notifyTrialEvent($locked->refresh(), 'expired');
+                $this->telegramEvents->publishTrialWarning($locked, 'expired');
             });
             $count++;
+        }
+
+        return $count;
+    }
+
+    /**
+     * Expire all due active trials across stores. Reuses syncExpiredForStore.
+     */
+    public function syncAllExpired(): int
+    {
+        $storeIds = StoreTrial::query()
+            ->where('status', TrialStatus::Active)
+            ->where('ends_at', '<=', now())
+            ->distinct()
+            ->pluck('store_id');
+
+        $count = 0;
+        foreach ($storeIds as $storeId) {
+            $store = Store::query()->find($storeId);
+            if ($store === null) {
+                continue;
+            }
+            $count += $this->syncExpiredForStore($store);
         }
 
         return $count;

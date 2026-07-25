@@ -1,3 +1,6 @@
+import CardDestinationPanel, {
+    CardDestination,
+} from '@/Components/Payments/CardDestinationPanel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useI18n } from '@/i18n';
 import { PageProps } from '@/types';
@@ -17,16 +20,20 @@ export default function SubscriptionPayment({
     subscription,
     payable,
     methods,
+    destination,
+    card_to_card_unavailable_reason,
     status,
 }: PageProps<{
     subscription: { id: number; status: string };
     payable: Payable;
     methods: string[];
+    destination?: CardDestination | null;
+    card_to_card_unavailable_reason?: string | null;
     status?: string;
 }>) {
     const { enumLabel, formatCurrency, t } = useI18n();
     const form = useForm({
-        method: methods[0] ?? 'card_to_card',
+        method: methods[0] ?? '',
         idempotency_key: '',
     });
 
@@ -51,6 +58,19 @@ export default function SubscriptionPayment({
                             {status}
                         </div>
                     )}
+                    {card_to_card_unavailable_reason ===
+                        'card_destination_missing' && (
+                        <div className="rounded-md bg-amber-50 p-3 text-sm text-amber-900">
+                            {t('miniapp.cardDestinationMissing')}
+                        </div>
+                    )}
+                    {destination && (
+                        <CardDestinationPanel
+                            destination={destination}
+                            amountMinor={payable.amount_minor}
+                            currency={payable.currency}
+                        />
+                    )}
                     <div className="bg-white p-6 shadow sm:rounded-lg">
                         <dl className="mb-6 grid gap-3 sm:grid-cols-2">
                             <div>
@@ -68,37 +88,46 @@ export default function SubscriptionPayment({
                             <div>
                                 <dt className="text-sm text-gray-500">{t('common.amount')}</dt>
                                 <dd className="font-medium">
-                                    {formatCurrency(payable.amount_minor, payable.currency)}
+                                    {formatCurrency(
+                                        payable.amount_minor,
+                                        payable.currency,
+                                    )}
                                 </dd>
                             </div>
                         </dl>
-                        <form onSubmit={submit} className="space-y-4">
-                            <div>
-                                <label className="block text-sm font-medium text-gray-700">
-                                    {t('common.method')}
-                                </label>
-                                <select
-                                    className="mt-1 w-full rounded-md border-gray-300 shadow-sm"
-                                    value={form.data.method}
-                                    onChange={(e) =>
-                                        form.setData('method', e.target.value)
-                                    }
+                        {methods.length === 0 ? (
+                            <p className="text-sm text-amber-800">
+                                {t('miniapp.paymentUnavailable')}
+                            </p>
+                        ) : (
+                            <form onSubmit={submit} className="space-y-4">
+                                <div>
+                                    <label className="block text-sm font-medium text-gray-700">
+                                        {t('common.method')}
+                                    </label>
+                                    <select
+                                        className="mt-1 w-full rounded-md border-gray-300 shadow-sm"
+                                        value={form.data.method}
+                                        onChange={(e) =>
+                                            form.setData('method', e.target.value)
+                                        }
+                                    >
+                                        {methods.map((m) => (
+                                            <option key={m} value={m}>
+                                                {enumLabel(m)}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <button
+                                    type="submit"
+                                    disabled={form.processing || !form.data.method}
+                                    className="rounded-md bg-gray-800 px-4 py-2 text-sm text-white"
                                 >
-                                    {methods.map((m) => (
-                                        <option key={m} value={m}>
-                                            {enumLabel(m)}
-                                        </option>
-                                    ))}
-                                </select>
-                            </div>
-                            <button
-                                type="submit"
-                                disabled={form.processing}
-                                className="rounded-md bg-gray-800 px-4 py-2 text-sm text-white"
-                            >
-                                {t('billing.continueToPayment')}
-                            </button>
-                        </form>
+                                    {t('billing.continueToPayment')}
+                                </button>
+                            </form>
+                        )}
                     </div>
                 </div>
             </div>

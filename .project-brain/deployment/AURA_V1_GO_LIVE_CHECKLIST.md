@@ -1,87 +1,106 @@
 # Aura V1 — Go-Live Checklist
 
-Use this checklist immediately before and after switching production traffic.
+Use this checklist in order. Prefer commands over memory.
+
+**Release:** Aura V1.0 — `.project-brain/releases/AURA_V1_RELEASE.md`  
+**Related:** `AURA_V1_PRODUCTION_CHECKLIST.md`, `AURA_V1_BACKUP_AND_RESTORE.md`, Phase A1 `aura:bootstrap-production`
 
 ---
 
-## Pre-launch (staging verification)
+## Quick path (first merchant)
 
-- [ ] `APP_ENV=production`, `APP_DEBUG=false` confirmed
-- [ ] `APP_KEY` set and backed up securely
-- [ ] `APP_URL` matches public HTTPS domain
-- [ ] PostgreSQL reachable; `php artisan migrate --force` succeeded
-- [ ] Redis reachable for session, cache, queue
-- [ ] `npm run build` completed; `public/build/manifest.json` present
-- [ ] `php artisan config:cache` && `route:cache` && `view:cache` run
-- [ ] Queue worker running (`queue:work redis`)
-- [ ] Scheduler process running (`schedule:work`)
-- [ ] `composer audit` clean
-- [ ] Health: `GET /health` returns `{status, service}`
-- [ ] Health: `GET /up` (Laravel) responds
+- [ ] Server / DNS / TLS (`APP_URL` HTTPS)
+- [ ] `.env` from `.env.production.example` (secrets filled; not in git)
+- [ ] `composer install --no-dev --optimize-autoloader`
+- [ ] `npm ci && npm run build`
+- [ ] `php artisan aura:production-check` **PASS**
+- [ ] `php artisan aura:backup`
+- [ ] `php artisan aura:deploy`
+- [ ] `php artisan aura:bootstrap-production …` (admin + plan + Aura card)
+- [ ] Queue worker + scheduler running
+- [ ] `GET /health` → `status=ok` (+ `GET /up`)
+- [ ] Telegram bot connect (webhook + menu on HTTPS Mini App URL)
+- [ ] Staging smoke: register → product → Mini App CTC → Owner approve → complete
+- [ ] First merchant onboarding (Owner Dashboard checklist)
 
----
-
-## Domain and SSL
-
-- [ ] DNS A/AAAA record points to production load balancer/server
-- [ ] TLS certificate valid (Let's Encrypt or commercial CA)
-- [ ] HTTP → HTTPS redirect configured
-- [ ] HSTS header verified on HTTPS responses
-- [ ] Cookie `Secure` flag active over HTTPS
+**Payment reminder:** V1.0 store checkout is **card-to-card only** (online gateway not available).
 
 ---
 
-## Application smoke tests
+## 0. Pre-flight (staging or production host)
 
-- [ ] Store owner registration/login works
-- [ ] Store settings save
+- [ ] `.env` created from `.env.production.example` (secrets filled; not in git)
+- [ ] `php artisan aura:production-check` **PASS**
+- [ ] `npm ci && npm run build` → `public/build/manifest.json` exists
+- [ ] `php artisan aura:backup` succeeds (baseline snapshot)
+- [ ] `php artisan aura:deploy` succeeds (`migrate --force` + caches)
+- [ ] `php artisan aura:bootstrap-production …` completed (admin + plan + templates)
+- [ ] Queue worker running
+- [ ] Scheduler running (`schedule:work`)
+- [ ] `GET /health` → `status=ok`, checks app/database/redis OK (or redis skipped only in non-redis envs)
+- [ ] `GET /up` responds
+
+---
+
+## 1. Domain and SSL
+
+- [ ] DNS points to production
+- [ ] TLS certificate valid
+- [ ] HTTP → HTTPS redirect
+- [ ] `APP_URL` exact HTTPS origin
+- [ ] HSTS present on HTTPS responses
+- [ ] Session cookie `Secure` over HTTPS
+
+---
+
+## 2. Application smoke
+
+- [ ] Owner register/login
+- [ ] Store open + settings (logo/card)
 - [ ] Product publish
-- [ ] Telegram bot connection (encrypted token stored)
-- [ ] Mini App boot: `https://<domain>/m/<store-slug>/`
-- [ ] Mini App session open with valid `init_data`
-- [ ] Catalog, cart, checkout, order placement
-- [ ] Card-to-card payment evidence upload
-- [ ] Platform admin payment review (approve/reject)
-- [ ] Digital file download (paid order, Mini App)
-- [ ] Notification appears after order (queue worker verified)
-- [ ] Owner notification center lists order alert
+- [ ] Telegram bot connect (webhook + menu sync with HTTPS)
+- [ ] Mini App: `https://<domain>/m/<store-slug>/`
+- [ ] Catalog → cart → checkout → order
+- [ ] Card-to-card evidence + owner review
+- [ ] Digital download (if entitled)
+- [ ] Telegram/DB notification after order (queue verified)
 
 ---
 
-## Telegram Mini App
+## 3. Telegram
 
-- [ ] BotFather Mini App URL set to `https://<domain>/m/<store-slug>/`
-- [ ] Menu button / WebApp link uses HTTPS
-- [ ] Bot `connection_status` = Connected in manager UI
-- [ ] Test customer session from real Telegram client
-
----
-
-## Payment (V1 scope)
-
-- [ ] Card-to-card flow end-to-end tested
-- [ ] **Online gateway** acknowledged as unavailable until future adapter (`UnavailablePaymentGateway`)
-- [ ] No production secrets in repository or logs
+- [ ] BotFather Mini App URL = HTTPS storefront
+- [ ] `connection_status=connected`
+- [ ] Owner notify deep-link tested
+- [ ] Real Telegram client session works
 
 ---
 
-## Operations
+## 4. Payments (V1)
 
-- [ ] Database backup job configured (see `AURA_V1_BACKUP_AND_RESTORE.md`)
-- [ ] Filesystem backup for `storage/app/private`
-- [ ] Log rotation configured (`LOG_STACK=daily`)
-- [ ] `failed_jobs` monitoring alert
-- [ ] Disk space monitoring on DB and storage volumes
-- [ ] Runbook: queue worker restart procedure documented
+- [ ] Store + Aura card-to-card configured
+- [ ] Online gateway **not** offered to customers (UnavailablePaymentGateway)
+- [ ] No secrets in repo/logs
 
 ---
 
-## Post-launch (first 24 hours)
+## 5. Operations
 
-- [ ] Monitor error logs for 5xx spikes
-- [ ] Verify queue depth stays near zero
-- [ ] Confirm first real customer order + notification
-- [ ] Confirm backup restore drill scheduled within 7 days
+- [ ] Daily `aura:backup` observed (scheduler 02:15 or external cron)
+- [ ] Backup files **not** under `public/`
+- [ ] Log channel daily / rotation OK
+- [ ] `failed_jobs` monitoring plan
+- [ ] Disk monitoring on DB + storage volumes
+- [ ] Rollback doc reviewed (`AURA_V1_BACKUP_AND_RESTORE.md` § Rollback)
+
+---
+
+## 6. Post-launch (first 24h)
+
+- [ ] Watch 5xx / error logs
+- [ ] Queue depth near zero
+- [ ] First real order + notification confirmed
+- [ ] Restore drill scheduled within 7 days
 
 ---
 
@@ -92,4 +111,4 @@ Use this checklist immediately before and after switching production traffic.
 | Deploy lead | | | |
 | Store owner rep | | | |
 
-**Go-live status:** Ready when all mandatory boxes checked.
+**Go-live status:** CONDITIONAL GO until mandatory boxes above are checked on the real host.

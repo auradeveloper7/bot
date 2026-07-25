@@ -20,6 +20,7 @@ type Product = {
     base_price: number;
     compare_at_price: number | null;
     currency: string;
+    sku: string | null;
     stock_mode: string;
     stock_quantity: number | null;
     sort_order: number;
@@ -76,6 +77,7 @@ export default function Edit({
                             base_price: product.base_price,
                             compare_at_price: product.compare_at_price ?? '',
                             currency: product.currency,
+                            sku: product.sku ?? '',
                             stock_mode: product.stock_mode,
                             stock_quantity: product.stock_quantity ?? 0,
                             sort_order: product.sort_order,

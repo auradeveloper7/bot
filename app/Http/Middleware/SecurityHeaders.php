@@ -16,14 +16,24 @@ class SecurityHeaders
         /** @var Response $response */
         $response = $next($request);
 
+        $allowTelegramFrame = $this->isMiniAppRequest($request);
+
         $response->headers->set('X-Content-Type-Options', 'nosniff');
-        $response->headers->set('X-Frame-Options', 'DENY');
+        if ($allowTelegramFrame) {
+            // Telegram Mini App WebView/iframe — DENY blocks "refused to connect".
+            $response->headers->remove('X-Frame-Options');
+        } else {
+            $response->headers->set('X-Frame-Options', 'DENY');
+        }
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set(
             'Permissions-Policy',
             'camera=(), microphone=(), geolocation=(), payment=(), usb=()'
         );
-        $response->headers->set('Content-Security-Policy', $this->contentSecurityPolicy());
+        $response->headers->set(
+            'Content-Security-Policy',
+            $this->contentSecurityPolicy($allowTelegramFrame),
+        );
 
         if ($request->secure() && app()->environment('production')) {
             $response->headers->set(
@@ -35,28 +45,47 @@ class SecurityHeaders
         return $response;
     }
 
-    private function contentSecurityPolicy(): string
+    private function isMiniAppRequest(Request $request): bool
+    {
+        return $request->is('m/*') || $request->routeIs('miniapp.*');
+    }
+
+    private function contentSecurityPolicy(bool $allowTelegramFrame): string
     {
         $scriptSrc = ["'self'"];
         $styleSrc = ["'self'", "'unsafe-inline'", 'https://fonts.bunny.net'];
         $connectSrc = ["'self'"];
         $fontSrc = ["'self'", 'https://fonts.bunny.net'];
 
+        if ($allowTelegramFrame) {
+            // Official Telegram WebApp JS (required for reliable Telegram Web detection).
+            $scriptSrc[] = 'https://telegram.org';
+        }
+
         if (app()->environment('local') && ! app()->runningUnitTests()) {
-            $vite = 'http://localhost:5173';
+            // Allow both localhost and 127.0.0.1 — Vite may bind either, and browsers
+            // treat them as distinct origins for CSP (mismatch = blank Inertia pages).
+            $viteHosts = ['http://localhost:5173', 'http://127.0.0.1:5173'];
             $scriptSrc[] = "'unsafe-inline'";
             $scriptSrc[] = "'unsafe-eval'";
-            $scriptSrc[] = $vite;
-            $styleSrc[] = $vite;
+            foreach ($viteHosts as $vite) {
+                $scriptSrc[] = $vite;
+                $styleSrc[] = $vite;
+                $connectSrc[] = $vite;
+            }
             $connectSrc[] = 'ws://localhost:5173';
-            $connectSrc[] = $vite;
+            $connectSrc[] = 'ws://127.0.0.1:5173';
         }
+
+        $frameAncestors = $allowTelegramFrame
+            ? "frame-ancestors 'self' https://web.telegram.org https://webk.telegram.org https://webz.telegram.org https://telegram.org"
+            : "frame-ancestors 'none'";
 
         $directives = [
             "default-src 'self'",
             "base-uri 'self'",
             "form-action 'self'",
-            "frame-ancestors 'none'",
+            $frameAncestors,
             'script-src '.implode(' ', $scriptSrc),
             'style-src '.implode(' ', $styleSrc),
             'font-src '.implode(' ', $fontSrc),

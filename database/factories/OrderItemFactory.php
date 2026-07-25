@@ -26,8 +26,11 @@ class OrderItemFactory extends Factory
         return [
             'order_id' => Order::factory(),
             'product_id' => Product::factory(),
+            'variant_id' => null,
             'product_name' => fake()->words(3, true),
             'product_sku' => strtoupper(fake()->bothify('SKU-####')),
+            'variant_sku' => null,
+            'variant_options' => null,
             'product_type' => ProductType::Physical->value,
             'quantity' => $qty,
             'unit_price' => $unit,

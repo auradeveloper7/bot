@@ -32,6 +32,7 @@ class PlatformAdminNavigationTest extends TestCase
             'platform.features.index',
             'platform.rules.index',
             'platform.payments.index',
+            'platform.card-to-card.edit',
             'notifications.index',
         ];
     }

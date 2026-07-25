@@ -21,10 +21,20 @@ class MiniAppCatalogController extends Controller
     {
         $this->context->requireContext($request, $store);
 
+        $browse = $this->catalog->browse($store, [
+            'q' => $request->query('q'),
+            'category' => $request->query('category'),
+            'sort' => $request->query('sort'),
+            'page' => $request->query('page'),
+        ]);
+
         return Inertia::render('MiniApp/Catalog', [
             'store' => $this->context->storefrontPayload($store),
             'appearance' => $this->context->appearancePayload($store),
-            'products' => $this->catalog->listPublished($store),
+            'products' => $browse['products'],
+            'categories' => $browse['categories'],
+            'filters' => $browse['filters'],
+            'pagination' => $browse['pagination'],
         ]);
     }
 }

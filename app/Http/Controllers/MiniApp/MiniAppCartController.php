@@ -38,20 +38,30 @@ class MiniAppCartController extends Controller
         $ctx = $this->context->requireContext($request, $store);
         $validated = $request->validate([
             'product_id' => ['required', 'integer'],
+            'variant_id' => ['nullable', 'integer'],
             'quantity' => ['required', 'integer', 'min:1', 'max:99'],
         ]);
 
-        $this->catalog->assertPurchasable($store, (int) $validated['product_id']);
+        $variantId = array_key_exists('variant_id', $validated) && $validated['variant_id'] !== null
+            ? (int) $validated['variant_id']
+            : null;
+
+        $this->catalog->assertPurchasable(
+            $store,
+            (int) $validated['product_id'],
+            $variantId,
+        );
         $this->carts->addItem(
             $ctx['customer'],
             $store,
             (int) $validated['product_id'],
             (int) $validated['quantity'],
+            $variantId,
         );
 
         return redirect()
             ->route('miniapp.cart', $store)
-            ->with('status', 'Added to cart.');
+            ->with('status', 'محصول به سبد اضافه شد.');
     }
 
     public function updateItem(Request $request, Store $store, int $item): RedirectResponse
@@ -68,7 +78,7 @@ class MiniAppCartController extends Controller
             (int) $validated['quantity'],
         );
 
-        return redirect()->route('miniapp.cart', $store)->with('status', 'Cart updated.');
+        return redirect()->route('miniapp.cart', $store)->with('status', 'سبد خرید به‌روزرسانی شد.');
     }
 
     public function removeItem(Request $request, Store $store, int $item): RedirectResponse
@@ -76,6 +86,14 @@ class MiniAppCartController extends Controller
         $ctx = $this->context->requireContext($request, $store);
         $this->carts->removeItem($ctx['customer'], $store, $item);
 
-        return redirect()->route('miniapp.cart', $store)->with('status', 'Item removed.');
+        return redirect()->route('miniapp.cart', $store)->with('status', 'آیتم از سبد حذف شد.');
+    }
+
+    public function clear(Request $request, Store $store): RedirectResponse
+    {
+        $ctx = $this->context->requireContext($request, $store);
+        $this->carts->clear($ctx['customer'], $store);
+
+        return redirect()->route('miniapp.cart', $store)->with('status', 'سبد خرید خالی شد.');
     }
 }

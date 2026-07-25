@@ -2,12 +2,12 @@
 
 namespace App\Billing;
 
+use App\Entitlements\StoreEntitlementService;
 use App\Enums\EntitlementStatus;
 use App\Enums\EntitlementType;
 use App\Enums\PlanStatus;
 use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
-use App\Entitlements\StoreEntitlementService;
 use App\Models\Store;
 use App\Models\StoreSubscription;
 use App\Models\SubscriptionPlan;
@@ -15,6 +15,7 @@ use App\Models\User;
 use App\Notifications\NotificationDispatcher;
 use App\Rules\BusinessRuleEngine;
 use App\Rules\EvaluationContext;
+use App\Telegram\TelegramOperationalEventPublisher;
 use App\Tenancy\CurrentStoreResolver;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,7 @@ final class StoreSubscriptionService
         private readonly BusinessRuleEngine $rules,
         private readonly StoreEntitlementService $entitlements,
         private readonly NotificationDispatcher $notifications,
+        private readonly TelegramOperationalEventPublisher $telegramEvents,
     ) {}
 
     public function resolveCurrentStore(User $actor): Store
@@ -370,6 +372,7 @@ final class StoreSubscriptionService
             };
             if ($event !== null) {
                 $this->notifications->notifySubscriptionEvent($updated, $event);
+                $this->telegramEvents->publishSubscriptionWarning($updated, $event);
             }
 
             return $updated;

@@ -9,6 +9,7 @@ use App\Telegram\TelegramBotConnectionService;
 use App\Tenancy\StoreProvisioningService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -29,16 +30,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_owner_can_connect_bot_and_token_is_hidden(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => [
-                    'id' => 555001,
-                    'is_bot' => true,
-                    'first_name' => 'Aura Bot',
-                    'username' => 'aura_v1_bot',
-                ],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHsecretTokenValue_ForTestsOnly' => [
+                'id' => 555001,
+                'first_name' => 'Aura Bot',
+                'username' => 'aura_v1_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -52,12 +49,18 @@ class TelegramBotConnectionTest extends TestCase
         $this->assertSame('aura_v1_bot', $bot->username);
         $this->assertSame('Aura Bot', $bot->display_name);
         $this->assertTrue($bot->hasStoredToken());
+        $this->assertNotEmpty($bot->webhook_public_id);
+        $this->assertTrue($bot->hasWebhookSecret());
+        $this->assertNotNull($bot->webhook_synced_at);
+        $this->assertNotNull($bot->menu_button_synced_at);
         $this->assertArrayNotHasKey('bot_token', $bot->toArray());
         $this->assertArrayNotHasKey('bot_token', $bot->safeStatus());
+        $this->assertArrayNotHasKey('webhook_secret', $bot->safeStatus());
         $this->assertStringNotContainsString($token, $bot->toJson());
         $this->assertSame($token, $bot->plaintextToken());
 
-        Http::assertSentCount(1);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'setWebhook'));
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'setChatMenuButton'));
     }
 
     public function test_failed_get_me_does_not_persist_token(): void
@@ -81,16 +84,17 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_one_bot_per_store_replace_is_atomic(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::sequence()
-                ->push([
-                    'ok' => true,
-                    'result' => ['id' => 1001, 'first_name' => 'First', 'username' => 'first_bot'],
-                ])
-                ->push([
-                    'ok' => true,
-                    'result' => ['id' => 1002, 'first_name' => 'Second', 'username' => 'second_bot'],
-                ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHfirstTokenValue_xxxxxx' => [
+                'id' => 1001,
+                'first_name' => 'First',
+                'username' => 'first_bot',
+            ],
+            '222000222:AAHsecondTokenValue_xxxxx' => [
+                'id' => 1002,
+                'first_name' => 'Second',
+                'username' => 'second_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -107,11 +111,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_telegram_bot_id_unique_across_platform(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => ['id' => 777001, 'first_name' => 'Shared', 'username' => 'shared_bot'],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHtokenAValue_xxxxxxxxx' => [
+                'id' => 777001,
+                'first_name' => 'Shared',
+                'username' => 'shared_bot',
+            ],
         ]);
 
         $ownerA = User::factory()->storeOwner()->create();
@@ -128,11 +133,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_store_admin_can_view_status_but_cannot_manage(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => ['id' => 888001, 'first_name' => 'Admin View', 'username' => 'admin_view_bot'],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHadminViewToken_xxxxxxx' => [
+                'id' => 888001,
+                'first_name' => 'Admin View',
+                'username' => 'admin_view_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -144,6 +150,8 @@ class TelegramBotConnectionTest extends TestCase
         $status = $this->bots->safeStatusFor($admin, $store);
         $this->assertSame('connected', $status['connection_status']);
         $this->assertArrayNotHasKey('bot_token', $status);
+        $this->assertArrayHasKey('mini_app_url', $status);
+        $this->assertFalse($status['can_manage']);
 
         $this->expectException(AuthorizationException::class);
         $this->bots->disconnect($admin, $store);
@@ -151,11 +159,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_customer_cannot_view_or_manage_bot(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => ['id' => 999001, 'first_name' => 'Cust', 'username' => 'cust_bot'],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHcustDenyToken_xxxxxxxx' => [
+                'id' => 999001,
+                'first_name' => 'Cust',
+                'username' => 'cust_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -176,11 +185,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_platform_admin_can_manage_any_store_bot(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => ['id' => 444001, 'first_name' => 'Plat', 'username' => 'plat_bot'],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHplatTokenValue_xxxxxxx' => [
+                'id' => 444001,
+                'first_name' => 'Plat',
+                'username' => 'plat_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -194,15 +204,17 @@ class TelegramBotConnectionTest extends TestCase
         $this->assertSame(TelegramBotConnectionStatus::Disconnected, $disconnected->connection_status);
         $this->assertFalse($disconnected->hasStoredToken());
         $this->assertNull($disconnected->telegram_bot_id);
+        Http::assertSent(fn (Request $request) => str_contains($request->url(), 'deleteWebhook'));
     }
 
     public function test_owner_cannot_manage_another_stores_bot(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => ['id' => 333001, 'first_name' => 'X', 'username' => 'x_bot'],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHcrossTenantToken_xxxxx' => [
+                'id' => 333001,
+                'first_name' => 'X',
+                'username' => 'x_bot',
+            ],
         ]);
 
         $ownerA = User::factory()->storeOwner()->create();
@@ -215,14 +227,22 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_revalidate_marks_invalid_without_clearing_identity_on_soft_fail(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::sequence()
-                ->push([
-                    'ok' => true,
-                    'result' => ['id' => 222001, 'first_name' => 'Ok', 'username' => 'ok_bot'],
-                ])
-                ->push(['ok' => false, 'description' => 'Unauthorized'], 401),
-        ]);
+        $getMeCount = 0;
+        Http::fake(function (Request $request) use (&$getMeCount) {
+            if (str_contains($request->url(), 'getMe')) {
+                $getMeCount++;
+                if ($getMeCount === 1) {
+                    return Http::response([
+                        'ok' => true,
+                        'result' => ['id' => 222001, 'first_name' => 'Ok', 'username' => 'ok_bot'],
+                    ]);
+                }
+
+                return Http::response(['ok' => false, 'description' => 'Unauthorized'], 401);
+            }
+
+            return Http::response(['ok' => true, 'result' => true]);
+        });
 
         $owner = User::factory()->storeOwner()->create();
         $store = $this->stores->createForOwner($owner, 'Revalidate Store');
@@ -243,15 +263,12 @@ class TelegramBotConnectionTest extends TestCase
 
     public function test_identity_fields_come_from_get_me_not_caller(): void
     {
-        Http::fake([
-            'api.telegram.org/*' => Http::response([
-                'ok' => true,
-                'result' => [
-                    'id' => 666001,
-                    'first_name' => 'FromTelegram',
-                    'username' => 'from_telegram_bot',
-                ],
-            ]),
+        $this->fakeTelegramApi([
+            '111000111:AAHderiveIdentityToken_xxx' => [
+                'id' => 666001,
+                'first_name' => 'FromTelegram',
+                'username' => 'from_telegram_bot',
+            ],
         ]);
 
         $owner = User::factory()->storeOwner()->create();
@@ -261,5 +278,63 @@ class TelegramBotConnectionTest extends TestCase
         $this->assertSame('FromTelegram', $bot->display_name);
         $this->assertSame('from_telegram_bot', $bot->username);
         $this->assertSame(666001, $bot->telegram_bot_id);
+    }
+
+    public function test_menu_button_uses_store_mini_app_url(): void
+    {
+        $this->fakeTelegramApi([
+            '111000111:AAHmenuButtonToken_xxxxxxx' => [
+                'id' => 700001,
+                'first_name' => 'Menu',
+                'username' => 'menu_bot',
+            ],
+        ]);
+
+        $owner = User::factory()->storeOwner()->create();
+        $store = $this->stores->createForOwner($owner, 'Menu Store', 'menu-store-slug');
+        $this->bots->connect($owner, $store, '111000111:AAHmenuButtonToken_xxxxxxx');
+
+        Http::assertSent(function (Request $request) use ($store) {
+            if (! str_contains($request->url(), 'setChatMenuButton')) {
+                return false;
+            }
+            $data = $request->data();
+            $url = $data['menu_button']['web_app']['url'] ?? '';
+
+            return is_string($url) && str_contains($url, '/m/'.$store->slug);
+        });
+    }
+
+    /**
+     * @param  array<string, array{id:int, first_name:string, username:string}>  $identitiesByToken
+     */
+    private function fakeTelegramApi(array $identitiesByToken): void
+    {
+        Http::fake(function (Request $request) use ($identitiesByToken) {
+            $url = $request->url();
+            if (str_contains($url, 'getMe')) {
+                foreach ($identitiesByToken as $token => $identity) {
+                    if (str_contains($url, rawurlencode($token)) || str_contains($url, $token)) {
+                        return Http::response([
+                            'ok' => true,
+                            'result' => array_merge(['is_bot' => true], $identity),
+                        ]);
+                    }
+                }
+
+                $first = reset($identitiesByToken);
+
+                return Http::response([
+                    'ok' => true,
+                    'result' => array_merge(['is_bot' => true], $first ?: [
+                        'id' => 1,
+                        'first_name' => 'Bot',
+                        'username' => 'bot',
+                    ]),
+                ]);
+            }
+
+            return Http::response(['ok' => true, 'result' => true]);
+        });
     }
 }

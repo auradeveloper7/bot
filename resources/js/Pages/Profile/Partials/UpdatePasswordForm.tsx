@@ -9,8 +9,10 @@ import { FormEventHandler, useRef } from 'react';
 
 export default function UpdatePasswordForm({
     className = '',
+    hideHeader = false,
 }: {
     className?: string;
+    hideHeader?: boolean;
 }) {
     const { errorMessage, t } = useI18n();
     const passwordInput = useRef<HTMLInputElement>(null);
@@ -52,23 +54,26 @@ export default function UpdatePasswordForm({
 
     return (
         <section className={className}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    {t('profile.passwordTitle')}
-                </h2>
+            {!hideHeader && (
+                <header>
+                    <h2 className="text-lg font-medium text-public-fg">
+                        {t('profile.passwordTitle')}
+                    </h2>
+                    <p className="mt-1 text-sm text-public-muted">
+                        {t('profile.passwordText')}
+                    </p>
+                </header>
+            )}
 
-                <p className="mt-1 text-sm text-gray-600">
-                    {t('profile.passwordText')}
-                </p>
-            </header>
-
-            <form onSubmit={updatePassword} className="mt-6 space-y-6">
+            <form
+                onSubmit={updatePassword}
+                className={hideHeader ? 'space-y-4' : 'mt-6 space-y-4'}
+            >
                 <div>
                     <InputLabel
                         htmlFor="current_password"
                         value={t('profile.currentPassword')}
                     />
-
                     <TextInput
                         id="current_password"
                         ref={currentPasswordInput}
@@ -77,30 +82,33 @@ export default function UpdatePasswordForm({
                             setData('current_password', e.target.value)
                         }
                         type="password"
-                        className="mt-1 block w-full"
+                        className="mt-1.5 block w-full"
                         autoComplete="current-password"
                     />
-
                     <InputError
                         message={errorMessage(errors.current_password)}
-                        className="mt-2"
+                        className="mt-1.5"
                     />
                 </div>
 
                 <div>
-                    <InputLabel htmlFor="password" value={t('profile.newPassword')} />
-
+                    <InputLabel
+                        htmlFor="password"
+                        value={t('profile.newPassword')}
+                    />
                     <TextInput
                         id="password"
                         ref={passwordInput}
                         value={data.password}
                         onChange={(e) => setData('password', e.target.value)}
                         type="password"
-                        className="mt-1 block w-full"
+                        className="mt-1.5 block w-full"
                         autoComplete="new-password"
                     />
-
-                    <InputError message={errorMessage(errors.password)} className="mt-2" />
+                    <InputError
+                        message={errorMessage(errors.password)}
+                        className="mt-1.5"
+                    />
                 </div>
 
                 <div>
@@ -108,7 +116,6 @@ export default function UpdatePasswordForm({
                         htmlFor="password_confirmation"
                         value={t('common.confirmPassword')}
                     />
-
                     <TextInput
                         id="password_confirmation"
                         value={data.password_confirmation}
@@ -116,19 +123,19 @@ export default function UpdatePasswordForm({
                             setData('password_confirmation', e.target.value)
                         }
                         type="password"
-                        className="mt-1 block w-full"
+                        className="mt-1.5 block w-full"
                         autoComplete="new-password"
                     />
-
                     <InputError
                         message={errorMessage(errors.password_confirmation)}
-                        className="mt-2"
+                        className="mt-1.5"
                     />
                 </div>
 
-                <div className="flex items-center gap-4">
-                    <PrimaryButton disabled={processing}>{t('common.save')}</PrimaryButton>
-
+                <div className="flex items-center gap-3">
+                    <PrimaryButton disabled={processing}>
+                        {t('common.save')}
+                    </PrimaryButton>
                     <Transition
                         show={recentlySuccessful}
                         enter="transition ease-in-out"
@@ -136,7 +143,7 @@ export default function UpdatePasswordForm({
                         leave="transition ease-in-out"
                         leaveTo="opacity-0"
                     >
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-public-muted">
                             {t('common.saved')}
                         </p>
                     </Transition>

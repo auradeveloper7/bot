@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Tenancy\StoreProvisioningService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -30,6 +31,46 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_store_owner_without_store_is_redirected_to_onboarding_after_login(): void
+    {
+        $owner = User::factory()->storeOwner()->create();
+
+        $response = $this->post('/login', [
+            'email' => $owner->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('owner.onboarding', absolute: false));
+    }
+
+    public function test_store_owner_with_store_keeps_dashboard_after_login(): void
+    {
+        $owner = User::factory()->storeOwner()->create();
+        app(StoreProvisioningService::class)->createForOwner($owner, 'Existing Shop');
+
+        $response = $this->post('/login', [
+            'email' => $owner->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
+    public function test_platform_admin_keeps_dashboard_after_login(): void
+    {
+        $admin = User::factory()->platformAdmin()->create();
+
+        $response = $this->post('/login', [
+            'email' => $admin->email,
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
     public function test_users_can_not_authenticate_with_invalid_password(): void
     {
         $user = User::factory()->create();
@@ -49,6 +90,6 @@ class AuthenticationTest extends TestCase
         $response = $this->actingAs($user)->post('/logout');
 
         $this->assertGuest();
-        $response->assertRedirect('/');
+        $response->assertRedirect(route('login'));
     }
 }

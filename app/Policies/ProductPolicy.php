@@ -63,6 +63,12 @@ class ProductPolicy
         return $this->canManageProducts($user, $product->store);
     }
 
+    /** Options / option values / variants — same as product management (D-101). */
+    public function manageVariants(User $user, Product $product): bool
+    {
+        return $this->canManageProducts($user, $product->store);
+    }
+
     /** Archive is a restricted store-level decision — owner only (platform via before). */
     public function archive(User $user, Product $product): bool
     {

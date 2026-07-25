@@ -23,7 +23,9 @@ class Store extends Model
         'name',
         'slug',
         'description',
+        'customer_notice',
         'logo_path',
+        'banner_path',
         'primary_color',
         'default_language',
         'default_currency',
@@ -31,7 +33,13 @@ class Store extends Model
         'timezone',
         'contact_username',
         'support_phone',
+        'support_email',
+        'address',
         'contact_instagram',
+        'payment_preferences',
+        'card_to_card_number',
+        'card_to_card_holder_name',
+        'card_to_card_instructions',
         'status',
     ];
 
@@ -42,6 +50,7 @@ class Store extends Model
     {
         return [
             'status' => StoreStatus::class,
+            'payment_preferences' => 'array',
         ];
     }
 

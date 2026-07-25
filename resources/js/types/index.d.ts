@@ -15,4 +15,8 @@ export type PageProps<
     notifications?: {
         unread_count: number;
     };
+    miniapp?: {
+        local_preview: boolean;
+        cart_item_count?: number;
+    };
 };

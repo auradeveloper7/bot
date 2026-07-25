@@ -1,3 +1,7 @@
+import EmptyState from '@/Components/App/EmptyState';
+import PageHeader from '@/Components/App/PageHeader';
+import StatusBadge from '@/Components/App/StatusBadge';
+import PublicButton from '@/Components/Public/PublicButton';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useI18n } from '@/i18n';
 import { PageProps } from '@/types';
@@ -13,88 +17,104 @@ type OrderRow = {
     item_count: number;
 };
 
+function orderStatusTone(
+    status: string,
+): 'neutral' | 'success' | 'warning' | 'danger' | 'info' {
+    switch (status) {
+        case 'paid':
+        case 'succeeded':
+        case 'completed':
+            return 'success';
+        case 'pending':
+        case 'awaiting_payment':
+        case 'awaiting_review':
+        case 'processing':
+            return 'warning';
+        case 'cancelled':
+        case 'failed':
+            return 'danger';
+        default:
+            return 'neutral';
+    }
+}
+
 export default function Index({
     orders,
 }: PageProps<{
     orders: OrderRow[];
 }>) {
     const { enumLabel, formatCurrency, formatDate, t } = useI18n();
+
     return (
         <AuthenticatedLayout
-            header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    {t('orders.title')}
-                </h2>
-            }
+            header={<PageHeader title={t('orders.title')} />}
         >
             <Head title={t('orders.title')} />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                    <div className="overflow-hidden bg-white shadow sm:rounded-lg">
-                        <table className="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('orders.number')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.status')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.total')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('orders.items')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('orders.placed')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-200">
-                                {orders.map((order) => (
-                                    <tr key={order.id}>
-                                        <td className="px-4 py-3">
-                                            <Link
-                                                href={route(
-                                                    'store.orders.show',
-                                                    order.id,
-                                                )}
-                                                className="text-indigo-600 hover:underline"
-                                            >
-                                                {order.order_number}
-                                            </Link>
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {enumLabel(order.status)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {formatCurrency(order.total_amount, order.currency)}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {order.item_count}
-                                        </td>
-                                        <td className="px-4 py-3">
-                                            {formatDate(order.placed_at)}
-                                        </td>
-                                    </tr>
-                                ))}
-                                {orders.length === 0 && (
-                                    <tr>
-                                        <td
-                                            colSpan={5}
-                                            className="px-4 py-6 text-center text-gray-500"
-                                        >
-                                            {t('orders.noOrders')}
-                                        </td>
-                                    </tr>
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+            {orders.length === 0 ? (
+                <EmptyState
+                    compact
+                    title={t('orders.noOrders')}
+                    description={t('orders.noOrdersHint')}
+                    action={
+                        <PublicButton
+                            href={route('store.products.index')}
+                            variant="secondary"
+                            className="min-h-10"
+                        >
+                            {t('common.products')}
+                        </PublicButton>
+                    }
+                />
+            ) : (
+                <div className="space-y-2">
+                    {orders.map((order) => (
+                        <article
+                            key={order.id}
+                            className="flex items-center gap-3 rounded-public border border-public-border bg-public-elevated px-3 py-2.5"
+                        >
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center justify-between gap-2">
+                                    <Link
+                                        href={route(
+                                            'store.orders.show',
+                                            order.id,
+                                        )}
+                                        className="truncate text-sm font-medium text-public-fg hover:text-public-primary"
+                                    >
+                                        {order.order_number}
+                                    </Link>
+                                    <StatusBadge
+                                        tone={orderStatusTone(order.status)}
+                                    >
+                                        {enumLabel(order.status)}
+                                    </StatusBadge>
+                                </div>
+                                <p className="mt-0.5 truncate text-xs text-public-muted">
+                                    {formatDate(order.placed_at)}
+                                    <span className="mx-1.5 text-public-border">
+                                        ·
+                                    </span>
+                                    <span className="font-medium text-public-fg">
+                                        {formatCurrency(
+                                            order.total_amount,
+                                            order.currency,
+                                        )}
+                                    </span>
+                                </p>
+                            </div>
+
+                            <PublicButton
+                                href={route('store.orders.show', order.id)}
+                                variant="ghost"
+                                className="min-h-9 shrink-0 px-2.5 py-1.5 text-xs"
+                            >
+                                {t('common.details')}
+                            </PublicButton>
+                        </article>
+                    ))}
                 </div>
-            </div>
+            )}
         </AuthenticatedLayout>
     );
 }

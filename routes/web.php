@@ -1,19 +1,32 @@
 <?php
 
-use App\Http\Controllers\HealthController;
-use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\CustomerCartController;
 use App\Http\Controllers\CustomerPaymentController;
+use App\Http\Controllers\CustomerReferralController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\MiniApp\MiniAppCartController;
 use App\Http\Controllers\MiniApp\MiniAppCatalogController;
 use App\Http\Controllers\MiniApp\MiniAppCheckoutController;
 use App\Http\Controllers\MiniApp\MiniAppDownloadsController;
 use App\Http\Controllers\MiniApp\MiniAppHomeController;
+use App\Http\Controllers\MiniApp\MiniAppLocalPreviewController;
 use App\Http\Controllers\MiniApp\MiniAppNotificationsController;
 use App\Http\Controllers\MiniApp\MiniAppOrderController;
 use App\Http\Controllers\MiniApp\MiniAppPaymentController;
 use App\Http\Controllers\MiniApp\MiniAppProductController;
 use App\Http\Controllers\MiniApp\MiniAppSessionController;
+use App\Http\Controllers\MiniApp\MiniAppSettingsController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\Owner\OwnerCategoryController;
+use App\Http\Controllers\Owner\OwnerDashboardController;
+use App\Http\Controllers\Owner\OwnerOnboardingController;
+use App\Http\Controllers\Owner\OwnerOrderController;
+use App\Http\Controllers\Owner\OwnerPaymentController;
+use App\Http\Controllers\Owner\OwnerProductController;
+use App\Http\Controllers\Owner\OwnerProductVariantController;
+use App\Http\Controllers\Owner\OwnerSettingsController;
+use App\Http\Controllers\Owner\OwnerTelegramBotController;
+use App\Http\Controllers\Platform\PlatformCardToCardSettingsController;
 use App\Http\Controllers\Platform\PlatformEntitlementController;
 use App\Http\Controllers\Platform\PlatformFeatureController;
 use App\Http\Controllers\Platform\PlatformOverviewController;
@@ -24,6 +37,7 @@ use App\Http\Controllers\Platform\PlatformStoreController;
 use App\Http\Controllers\Platform\PlatformSubscriptionController;
 use App\Http\Controllers\Platform\PlatformTemplateController;
 use App\Http\Controllers\Platform\PlatformTrialController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\StoreBillingController;
 use App\Http\Controllers\StoreEntitlementController;
 use App\Http\Controllers\StoreFeatureController;
@@ -32,23 +46,27 @@ use App\Http\Controllers\StoreOrderPaymentController;
 use App\Http\Controllers\StoreProductController;
 use App\Http\Controllers\StoreProductFileController;
 use App\Http\Controllers\StoreProductImageController;
+use App\Http\Controllers\StoreReferralController;
 use App\Http\Controllers\StoreSettingsController;
 use App\Http\Controllers\StoreShippingController;
-use App\Http\Controllers\NotificationController;
-use App\Http\Controllers\StoreReferralController;
-use App\Http\Controllers\CustomerReferralController;
 use App\Http\Controllers\StoreSubscriptionPaymentController;
 use App\Http\Controllers\StoreTemplateController;
+use App\Http\Controllers\Telegram\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
 Route::get('/health', HealthController::class)->name('health');
+
+Route::post('/telegram/webhook/{webhookPublicId}', TelegramWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('telegram.webhook');
 
 Route::prefix('m/{store:slug}')->name('miniapp.')->group(function () {
     Route::get('/', [MiniAppSessionController::class, 'boot'])->name('boot');
     Route::post('/session', [MiniAppSessionController::class, 'open'])
         ->middleware('throttle:20,1')
         ->name('session');
+    Route::get('/local-preview', MiniAppLocalPreviewController::class)->name('local-preview');
 
     Route::middleware(['auth', 'verified', 'miniapp'])->group(function () {
         Route::get('/home', MiniAppHomeController::class)->name('home');
@@ -59,6 +77,7 @@ Route::prefix('m/{store:slug}')->name('miniapp.')->group(function () {
         Route::post('/cart/items', [MiniAppCartController::class, 'addItem'])->name('cart.items.store');
         Route::put('/cart/items/{item}', [MiniAppCartController::class, 'updateItem'])->name('cart.items.update');
         Route::delete('/cart/items/{item}', [MiniAppCartController::class, 'removeItem'])->name('cart.items.destroy');
+        Route::delete('/cart', [MiniAppCartController::class, 'clear'])->name('cart.clear');
 
         Route::get('/checkout', [MiniAppCheckoutController::class, 'summary'])->name('checkout');
         Route::post('/checkout', [MiniAppCheckoutController::class, 'place'])
@@ -87,6 +106,11 @@ Route::prefix('m/{store:slug}')->name('miniapp.')->group(function () {
             ->middleware('throttle:30,1')
             ->name('notifications.read');
 
+        Route::get('/settings', [MiniAppSettingsController::class, 'show'])->name('settings.show');
+        Route::post('/settings/telegram-preferences', [MiniAppSettingsController::class, 'update'])
+            ->middleware('throttle:30,1')
+            ->name('settings.telegram-preferences');
+
         Route::get('/payments/{payment}', [MiniAppPaymentController::class, 'show'])->name('payments.show');
         Route::post('/payments/{payment}/evidence', [MiniAppPaymentController::class, 'submitEvidence'])
             ->middleware('throttle:payment-evidence')
@@ -104,6 +128,90 @@ Route::get('/', function () {
 Route::get('/dashboard', function () {
     return Inertia::render('Dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
+
+Route::middleware(['auth', 'verified', 'role:store_owner'])
+    ->prefix('owner')
+    ->name('owner.')
+    ->group(function () {
+        Route::get('/onboarding', OwnerOnboardingController::class)->name('onboarding');
+        Route::post('/onboarding', [OwnerOnboardingController::class, 'store'])->name('onboarding.store');
+    });
+
+Route::middleware(['auth', 'verified', 'role:store_owner,store_admin,platform_admin'])
+    ->prefix('owner')
+    ->name('owner.')
+    ->group(function () {
+        Route::get('/', OwnerDashboardController::class)->name('dashboard');
+
+        Route::get('/products', [OwnerProductController::class, 'index'])->name('products.index');
+        Route::get('/products/create', [OwnerProductController::class, 'create'])->name('products.create');
+        Route::post('/products', [OwnerProductController::class, 'store'])->name('products.store');
+        Route::get('/products/{product}/edit', [OwnerProductController::class, 'edit'])->name('products.edit');
+        Route::post('/products/{product}', [OwnerProductController::class, 'update'])->name('products.update');
+        Route::post('/products/{product}/price', [OwnerProductController::class, 'updatePrice'])->name('products.price');
+        Route::post('/products/{product}/stock', [OwnerProductController::class, 'updateStock'])->name('products.stock');
+        Route::post('/products/{product}/publish', [OwnerProductController::class, 'publish'])->name('products.publish');
+        Route::post('/products/{product}/hide', [OwnerProductController::class, 'hide'])->name('products.hide');
+        Route::post('/products/{product}/archive', [OwnerProductController::class, 'archive'])->name('products.archive');
+
+        Route::get('/products/{product}/variants', [OwnerProductVariantController::class, 'show'])
+            ->name('products.variants.show');
+        Route::post('/products/{product}/options', [OwnerProductVariantController::class, 'storeOption'])
+            ->name('products.options.store');
+        Route::post('/products/{product}/options/{option}', [OwnerProductVariantController::class, 'updateOption'])
+            ->name('products.options.update');
+        Route::delete('/products/{product}/options/{option}', [OwnerProductVariantController::class, 'destroyOption'])
+            ->name('products.options.destroy');
+        Route::post('/products/{product}/options/{option}/values', [OwnerProductVariantController::class, 'storeOptionValue'])
+            ->name('products.options.values.store');
+        Route::post('/products/{product}/options/{option}/values/{value}', [OwnerProductVariantController::class, 'updateOptionValue'])
+            ->name('products.options.values.update');
+        Route::delete('/products/{product}/options/{option}/values/{value}', [OwnerProductVariantController::class, 'destroyOptionValue'])
+            ->name('products.options.values.destroy');
+        Route::post('/products/{product}/variants', [OwnerProductVariantController::class, 'storeVariant'])
+            ->name('products.variants.store');
+        Route::post('/products/{product}/variants/{variant}', [OwnerProductVariantController::class, 'updateVariant'])
+            ->name('products.variants.update');
+        Route::delete('/products/{product}/variants/{variant}', [OwnerProductVariantController::class, 'destroyVariant'])
+            ->name('products.variants.destroy');
+        Route::post('/products/{product}/variants/{variant}/options', [OwnerProductVariantController::class, 'syncVariantOptions'])
+            ->name('products.variants.options.sync');
+
+        Route::get('/categories', [OwnerCategoryController::class, 'index'])->name('categories.index');
+        Route::post('/categories', [OwnerCategoryController::class, 'store'])->name('categories.store');
+        Route::post('/categories/{category}', [OwnerCategoryController::class, 'update'])->name('categories.update');
+        Route::delete('/categories/{category}', [OwnerCategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('/orders', [OwnerOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{order}', [OwnerOrderController::class, 'show'])->name('orders.show');
+        Route::post('/orders/{order}/status', [OwnerOrderController::class, 'updateStatus'])->name('orders.status');
+
+        Route::get('/payments', [OwnerPaymentController::class, 'index'])->name('payments.index');
+        Route::get('/payments/{payment}', [OwnerPaymentController::class, 'show'])->name('payments.show');
+        Route::post('/payments/{payment}/approve', [OwnerPaymentController::class, 'approve'])->name('payments.approve');
+        Route::post('/payments/{payment}/reject', [OwnerPaymentController::class, 'reject'])->name('payments.reject');
+        Route::get('/payments/{payment}/receipt', [OwnerPaymentController::class, 'receipt'])->name('payments.receipt');
+
+        Route::get('/settings', [OwnerSettingsController::class, 'edit'])->name('settings.edit');
+        Route::post('/settings', [OwnerSettingsController::class, 'update'])->name('settings.update');
+
+        Route::get('/telegram-bot', [OwnerTelegramBotController::class, 'show'])->name('telegram-bot.show');
+        Route::post('/telegram-bot/connect', [OwnerTelegramBotController::class, 'connect'])
+            ->middleware('throttle:10,1')
+            ->name('telegram-bot.connect');
+        Route::post('/telegram-bot/revalidate', [OwnerTelegramBotController::class, 'revalidate'])
+            ->middleware('throttle:10,1')
+            ->name('telegram-bot.revalidate');
+        Route::post('/telegram-bot/disconnect', [OwnerTelegramBotController::class, 'disconnect'])
+            ->middleware('throttle:10,1')
+            ->name('telegram-bot.disconnect');
+        Route::post('/telegram-bot/notify-link', [OwnerTelegramBotController::class, 'createNotifyLink'])
+            ->middleware('throttle:10,1')
+            ->name('telegram-bot.notify-link');
+        Route::post('/telegram-bot/notification-preferences', [OwnerTelegramBotController::class, 'updatePreferences'])
+            ->middleware('throttle:30,1')
+            ->name('telegram-bot.notification-preferences');
+    });
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/store/settings', [StoreSettingsController::class, 'edit'])->name('store.settings.edit');
@@ -210,6 +318,10 @@ Route::middleware(['auth', 'verified', 'platform_admin'])->prefix('platform')->n
     Route::post('/stores/{store}/activate-subscription', [PlatformStoreController::class, 'activateSubscription'])->name('stores.activate-subscription');
 
     Route::get('/plans', [PlatformPlanController::class, 'index'])->name('plans.index');
+    Route::get('/plans/create', [PlatformPlanController::class, 'create'])->name('plans.create');
+    Route::post('/plans', [PlatformPlanController::class, 'store'])->name('plans.store');
+    Route::get('/plans/{plan}/edit', [PlatformPlanController::class, 'edit'])->name('plans.edit');
+    Route::post('/plans/{plan}', [PlatformPlanController::class, 'update'])->name('plans.update');
     Route::post('/plans/{plan}/publish', [PlatformPlanController::class, 'publish'])->name('plans.publish');
     Route::post('/plans/{plan}/hide', [PlatformPlanController::class, 'hide'])->name('plans.hide');
     Route::post('/plans/{plan}/archive', [PlatformPlanController::class, 'archive'])->name('plans.archive');
@@ -223,6 +335,9 @@ Route::middleware(['auth', 'verified', 'platform_admin'])->prefix('platform')->n
     Route::post('/payments/{payment}/reject', [PlatformPaymentController::class, 'reject'])->name('payments.reject');
     Route::get('/payments/{payment}/receipt', [PlatformPaymentController::class, 'downloadReceipt'])->name('payments.receipt');
 
+    Route::get('/card-to-card', [PlatformCardToCardSettingsController::class, 'edit'])->name('card-to-card.edit');
+    Route::post('/card-to-card', [PlatformCardToCardSettingsController::class, 'update'])->name('card-to-card.update');
+
     Route::get('/trials', [PlatformTrialController::class, 'index'])->name('trials.index');
     Route::post('/trials/reset-eligibility', [PlatformTrialController::class, 'resetEligibility'])->name('trials.reset-eligibility');
 
@@ -232,8 +347,16 @@ Route::middleware(['auth', 'verified', 'platform_admin'])->prefix('platform')->n
     Route::get('/templates', [PlatformTemplateController::class, 'index'])->name('templates.index');
     Route::post('/templates/{template}/publish', [PlatformTemplateController::class, 'publish'])->name('templates.publish');
     Route::post('/templates/{template}/hide', [PlatformTemplateController::class, 'hide'])->name('templates.hide');
+    Route::post('/templates/{template}/archive', [PlatformTemplateController::class, 'archive'])->name('templates.archive');
 
     Route::get('/features', [PlatformFeatureController::class, 'index'])->name('features.index');
+    Route::get('/features/create', [PlatformFeatureController::class, 'create'])->name('features.create');
+    Route::post('/features', [PlatformFeatureController::class, 'store'])->name('features.store');
+    Route::get('/features/categories/create', [PlatformFeatureController::class, 'createCategory'])->name('features.categories.create');
+    Route::post('/features/categories', [PlatformFeatureController::class, 'storeCategory'])->name('features.categories.store');
+    Route::get('/features/{feature}/edit', [PlatformFeatureController::class, 'edit'])->name('features.edit');
+    Route::post('/features/{feature}', [PlatformFeatureController::class, 'update'])->name('features.update');
+    Route::post('/features/{feature}/enable', [PlatformFeatureController::class, 'enable'])->name('features.enable');
     Route::post('/features/{feature}/disable', [PlatformFeatureController::class, 'disable'])->name('features.disable');
 
     Route::get('/rules', [PlatformRuleController::class, 'index'])->name('rules.index');

@@ -1,8 +1,8 @@
 # Aura V1 — Production Checklist
 
 **Version:** V1 (feature-frozen)  
-**Date:** 2026-07-21  
-**Prerequisites:** TASK-025-A through TASK-025-J all PASS
+**Updated:** 2026-07-25 (Phase A2)  
+**Prerequisites:** TASK-025-A through TASK-025-J all PASS; Phase A1 bootstrap available
 
 ---
 
@@ -10,11 +10,11 @@
 
 | Requirement | Specification |
 |-------------|---------------|
-| PHP | **8.3+** (`composer.json`: `^8.3`); CLI: `C:\php83\php.exe` on Windows dev |
+| PHP | **8.3+** (`composer.json`: `^8.3`) |
 | Database | **PostgreSQL** 14+ (16 recommended) |
 | Cache / session / queue | **Redis** 7+ with AOF persistence recommended |
 | Web server | Nginx or Apache terminating TLS, proxying to PHP-FPM |
-| SSL/TLS | **Required** for production; Telegram Mini App requires HTTPS |
+| SSL/TLS | **Required**; Telegram Mini App + webhooks need HTTPS |
 | `APP_KEY` | Generate once: `php artisan key:generate` |
 | Template | Copy `.env.production.example` → `.env` on server |
 
@@ -35,6 +35,14 @@ SESSION_ENCRYPT=true
 LOG_LEVEL=warning
 ```
 
+Validate before go-live:
+
+```bash
+php artisan aura:production-check
+# local/CI dry-run against non-production env:
+php artisan aura:production-check --dry-run --allow-non-production
+```
+
 ---
 
 ## 2. Docker (production)
@@ -43,39 +51,63 @@ Files: `docker-compose.prod.yml`, `docker/Dockerfile`, `docker/nginx/default.con
 
 | Service | Role |
 |---------|------|
-| `app` | PHP 8.3-FPM application (no dev tools in image) |
-| `web` | Nginx static + PHP proxy |
-| `postgres` | PostgreSQL 16 with healthcheck + volume |
-| `redis` | Redis 7 AOF persistence |
-| `queue` | `queue:work redis` — **required** for notifications |
-| `scheduler` | `schedule:work` — keeps scheduler process alive |
+| `app` | PHP 8.3-FPM application |
+| `web` | Nginx static + PHP proxy (port 80; TLS at outer proxy) |
+| `postgres` | PostgreSQL 16 + healthcheck + volume |
+| `redis` | Redis 7 AOF |
+| `queue` | `queue:work redis …` |
+| `scheduler` | `schedule:work` (runs `trials:expire`, `aura:backup`) |
 
-**Deploy steps:**
+**Deploy steps (Docker):**
 
-1. `cp .env.production.example .env` and fill secrets
-2. `npm ci && npm run build` (on host or CI before image build)
+1. `cp .env.production.example .env` and fill secrets (never commit `.env`)
+2. `npm ci && npm run build`
 3. `docker compose -f docker-compose.prod.yml build`
-4. `docker compose -f docker-compose.prod.yml run --rm app php artisan migrate --force`
+4. `docker compose -f docker-compose.prod.yml run --rm app php artisan aura:deploy`  
+   (On a production `.env` this enforces `APP_ENV=production`. For image smoke against non-prod env use `--allow-non-production` only in staging.)
+   Or stepwise: `migrate --force` then caches (see §3)
 5. `docker compose -f docker-compose.prod.yml up -d`
+6. `docker compose -f docker-compose.prod.yml exec app php artisan aura:bootstrap-production …` (Phase A1)
+7. Confirm `GET /health`
 
-**TLS:** Terminate SSL at reverse proxy (e.g. Caddy, Traefik, cloud LB) in front of `web:80`, or mount certificates into Nginx — not included in base compose (environment-specific).
+**TLS:** Terminate SSL at reverse proxy (Caddy/Traefik/cloud LB) in front of `web:80`. Base compose listens on HTTP only by design.
 
 ---
 
-## 3. Laravel production configuration
+## 3. Manual / bare-metal deploy
 
-| Setting | Production value | Notes |
-|---------|------------------|-------|
-| `APP_ENV` | `production` | `config/app.php` default |
-| `APP_DEBUG` | `false` | `config/app.php` default when unset |
-| Session | `redis` | Encrypted sessions recommended |
-| Cache | `redis` | Per `.env.production.example` |
-| Queue | `redis` | `InternalDatabaseNotification` implements `ShouldQueue` |
-| Filesystem | `local` | Private root: `storage/app/private` |
-| Logging | `daily` channel, `warning` level | Rotate via `config/logging.php` |
-| Opcache | Enable in PHP production image | Included in Docker PHP build |
+```bash
+# 1) Env + assets
+cp .env.production.example .env   # fill secrets
+php artisan key:generate --force  # once
+npm ci && npm run build
 
-**Post-deploy Artisan (run once per release):**
+# 2) Preflight
+php artisan aura:production-check
+
+# 3) Deploy (migrate --force + caches). Take backup first on upgrades:
+php artisan aura:backup
+php artisan aura:deploy
+
+# 4) Baseline data (Phase A1)
+php artisan aura:bootstrap-production --admin-email=... --admin-password=... --no-interaction
+
+# 5) Long-running processes (systemd/Supervisor or Docker services)
+php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600 --timeout=90
+php artisan schedule:work
+```
+
+Dry-run (no mutations):
+
+```bash
+php artisan aura:deploy --dry-run --allow-non-production
+```
+
+**Forbidden:** `migrate:fresh`, `migrate:refresh`, `db:wipe`, `migrate:reset` on production.
+
+---
+
+## 4. Laravel caches (post-deploy)
 
 ```bash
 php artisan config:cache
@@ -84,103 +116,72 @@ php artisan view:cache
 php artisan migrate --force
 ```
 
+(`aura:deploy` runs these in order after migrate.)
+
+After `.env` changes: re-run `config:cache` (or `aura:deploy --skip-migrate`).
+
 ---
 
-## 4. Queue worker
+## 5. Queue worker
 
 | Item | Detail |
 |------|--------|
-| Purpose | Process `InternalDatabaseNotification` (database channel writes) |
-| Connection | `redis` (production) |
 | Command | `php artisan queue:work redis --sleep=3 --tries=3 --max-time=3600 --timeout=90` |
-| Restart | Docker `restart: unless-stopped`; use Supervisor/systemd on bare metal |
-| Failures | `failed_jobs` table (`QUEUE_FAILED_DRIVER=database-uuids`) |
-| Monitoring | Alert on `failed_jobs` growth; `php artisan queue:retry all` after fix |
-
-**Do not** run `QUEUE_CONNECTION=sync` in production — notifications block request cycle.
+| Docker | `queue` service in `docker-compose.prod.yml` |
+| Failures | `failed_jobs` table |
+| Note | Do **not** use `QUEUE_CONNECTION=sync` in production |
 
 ---
 
-## 5. Scheduler
+## 6. Scheduler
 
 | Item | Detail |
 |------|--------|
-| V1 scheduled commands | **None registered** in `routes/console.php` |
-| Entitlement expiry | **Lazy sync** on read (`EntitlementEvaluationService::syncExpiredForStore`) |
-| Subscription/trial expiry | **Lazy sync** on billing service reads (`syncExpiredForStore`) |
-| Process | Run `php artisan schedule:work` (Docker `scheduler` service) for future schedules |
-| Operational note | Time-bound entitlements may not flip until next owner/customer request; acceptable V1 behavior per audit scope |
+| Process | `php artisan schedule:work` (Docker `scheduler` service) |
+| Jobs | `trials:expire` every 5 minutes; `aura:backup` daily 02:15 |
+| Lazy expiry | Subscription/entitlement also sync on read |
 
 ---
 
-## 6. Telegram production requirements
+## 7. Telegram production requirements
 
 | Item | Requirement |
 |------|-------------|
-| Bot token | Stored encrypted in `telegram_bots.bot_token` per store — **not** in `.env` |
-| Connection | Store owner connects bot via manager UI; status must be `Connected` |
-| Mini App URL | `https://<domain>/m/{store-slug}/` — must match `APP_URL` HTTPS origin |
-| Init data | Telegram signs `init_data`; HTTPS required for WebApp |
-| Checklist | Bot verified; webhook/polling out of V1 customer scope; no outbound Telegram messages in V1 |
+| `APP_URL` | Public **HTTPS** matching the Mini App origin |
+| Bot token | Encrypted per store — not in `.env` |
+| Webhook | Synced on owner bot connect when HTTPS URL is ready |
+| Mini App | `https://<domain>/m/{store-slug}/` |
+| Do not | Expect webhook sync against `http://` production URL |
 
 ---
 
-## 7. Payment production requirements
-
-| Item | V1 status |
-|------|-------------|
-| Card-to-card | **Live** — customer evidence upload + platform admin review |
-| Online gateway | **`UnavailablePaymentGateway`** in non-testing environments |
-| Real gateway | **Not implemented** — future adapter requirements below |
-
-### Future gateway adapter checklist (do not implement in V1)
-
-- [ ] Callback must verify: `amount`, `currency`, provider transaction ID, cryptographic signature/HMAC
-- [ ] Reject omitted `amount` or `currency`
-- [ ] Webhook routes: signature verification + rate limiting
-- [ ] Success/failure only via `PaymentService` trusted finalization paths
-- [ ] Bind adapter in `AppServiceProvider` for production only after security review
-
----
-
-## 8. Database (PostgreSQL)
-
-| Item | Detail |
-|------|--------|
-| Engine | PostgreSQL (required) |
-| Migrations | `php artisan migrate --force` on deploy |
-| Strategy | Forward-only migrations; test on staging first |
-| Connections | Pool via PgBouncer optional at scale |
-| Backup | See `AURA_V1_BACKUP_AND_RESTORE.md` |
-
----
-
-## 9. Storage
+## 8. Storage
 
 | Path | Purpose |
 |------|---------|
-| `storage/app/private` | Digital product files, payment receipts (private disk) |
-| `storage/app/public` | Store logos (if used) |
-| `storage/logs` | Application logs |
-| Permissions | `www-data` writable on `storage/`, `bootstrap/cache/` |
-| Backup | Include `storage/app/private` in filesystem backup |
-| Public access | No direct web access to private disk; signed Laravel serve gate only |
+| `storage/app/private` | Digital files, payment receipts |
+| `storage/app/public` | Logos (via `storage:link` → `public/storage`) |
+| `storage/backups` | Local backup output (default; not web-accessible) |
+| Permissions | App user writable on `storage/`, `bootstrap/cache/` |
 
 ---
 
-## 10. Security hardening
+## 9. Health
 
-| Control | Implementation |
-|---------|----------------|
-| HTTPS | Required; set `APP_URL` to `https://` |
-| HSTS | `SecurityHeaders` middleware sets `Strict-Transport-Security` when `$request->secure()` && production |
-| Security headers | `X-Content-Type-Options`, `X-Frame-Options`, CSP, `Referrer-Policy` |
-| CSRF | Laravel web middleware |
-| Secrets | `.env` never in git; bot tokens encrypted at rest |
-| Redis | Password + bind to private network in production |
-| Queue | Redis not exposed publicly |
-| Debug | `APP_DEBUG=false` mandatory |
-| Rate limits | Mini App writes, payment, checkout, auth (see TASK-025-D/A) |
+- `GET /health` → JSON `{status, service, checks:{app,database,redis}}` — **no secrets**
+- `GET /up` → Laravel framework uptime
+- Non-OK dependency health → HTTP **503**
+
+---
+
+## 10. Backup / rollback
+
+See `AURA_V1_BACKUP_AND_RESTORE.md` (includes rollback).
+
+```bash
+php artisan aura:backup
+php artisan aura:backup --retention-days=7
+```
 
 ---
 
@@ -188,10 +189,11 @@ php artisan migrate --force
 
 | Command | Expected |
 |---------|----------|
-| `php artisan route:list` | 139 routes |
+| `php artisan aura:production-check` | PASS on production host |
 | `composer audit` | 0 advisories |
-| `npm run build` | Vite production assets in `public/build/` |
+| `npm run build` | `public/build/manifest.json` present |
+| `GET /health` | `status=ok` |
 
 ---
 
-**Status:** Production Ready (configuration and operations documented; no open V1 release blockers)
+**Status:** Production deploy tooling ready (Phase A2); go-live still requires a real server + secrets.

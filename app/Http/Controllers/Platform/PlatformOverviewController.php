@@ -16,8 +16,11 @@ class PlatformOverviewController extends Controller
 
     public function __invoke(Request $request): Response
     {
+        $user = $request->user();
+
         return Inertia::render('Platform/Overview', [
-            'counts' => $this->overview->counts($request->user()),
+            'counts' => $this->overview->counts($user),
+            'recent_stores' => $this->overview->recentStores($user),
         ]);
     }
 }

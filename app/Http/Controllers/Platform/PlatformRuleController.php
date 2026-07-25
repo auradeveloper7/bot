@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Platform\PlatformRuleBindRequest;
 use App\Models\RuleDefinition;
 use App\Platform\PlatformAdminGate;
 use App\Rules\BusinessRuleEngine;
@@ -10,9 +11,11 @@ use App\Rules\EvaluationContext;
 use App\Rules\RuleBindingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
-use JsonException;
+use InvalidArgumentException;
+use RuntimeException;
 
 class PlatformRuleController extends Controller
 {
@@ -52,37 +55,23 @@ class PlatformRuleController extends Controller
         ]);
     }
 
-    public function bindPlatform(Request $request): RedirectResponse
+    public function bindPlatform(PlatformRuleBindRequest $request): RedirectResponse
     {
         PlatformAdminGate::assert($request->user());
 
-        $ruleKey = (string) $request->input('rule_key');
-        $raw = $request->input('value');
+        $ruleKey = $request->ruleKey();
+        $value = $request->decodedValue();
 
-        $definition = RuleDefinition::query()->where('key', $ruleKey)->firstOrFail();
-        $value = $this->decodeValue($raw, $definition);
-
-        $this->bindings->bindPlatform($ruleKey, $value);
+        try {
+            $this->bindings->bindPlatform($ruleKey, $value);
+        } catch (RuntimeException|InvalidArgumentException $e) {
+            throw ValidationException::withMessages([
+                'rule_key' => $e->getMessage(),
+            ]);
+        }
 
         return redirect()
             ->route('platform.rules.index')
             ->with('status', "Platform binding saved for {$ruleKey}.");
-    }
-
-    private function decodeValue(mixed $raw, RuleDefinition $definition): mixed
-    {
-        if (is_string($raw)) {
-            $trimmed = trim($raw);
-            if ($trimmed === '') {
-                return $definition->default_value;
-            }
-            try {
-                return json_decode($trimmed, true, 512, JSON_THROW_ON_ERROR);
-            } catch (JsonException) {
-                return $trimmed;
-            }
-        }
-
-        return $raw;
     }
 }

@@ -5,8 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\PaymentMethod;
 use App\Models\Order;
 use App\Models\Payment;
-use App\Models\StoreSubscription;
+use App\Payments\PaymentGateway;
 use App\Payments\PaymentService;
+use App\Payments\UnavailablePaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -16,11 +17,17 @@ class CustomerPaymentController extends Controller
 {
     public function __construct(
         private readonly PaymentService $payments,
+        private readonly PaymentGateway $gateway,
     ) {}
 
     public function createForOrder(Request $request, Order $order): Response
     {
         $this->authorize('payOrder', [Payment::class, $order]);
+
+        $methods = [PaymentMethod::CardToCard->value];
+        if (! ($this->gateway instanceof UnavailablePaymentGateway)) {
+            $methods[] = PaymentMethod::OnlineGateway->value;
+        }
 
         return Inertia::render('Payments/Create', [
             'purpose' => 'store_order',
@@ -32,10 +39,7 @@ class CustomerPaymentController extends Controller
                 'currency' => $order->currency,
                 'store_id' => $order->store_id,
             ],
-            'methods' => [
-                PaymentMethod::CardToCard->value,
-                PaymentMethod::OnlineGateway->value,
-            ],
+            'methods' => $methods,
             'status' => session('status'),
         ]);
     }
@@ -83,7 +87,7 @@ class CustomerPaymentController extends Controller
             'payer_name' => ['required', 'string', 'max:120'],
             'transfer_reference' => ['required', 'string', 'max:120'],
             'transferred_at' => ['required', 'date'],
-            'receipt' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
+            'receipt' => ['required', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
 
         $this->payments->submitCardToCardEvidence(

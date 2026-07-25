@@ -16,7 +16,7 @@ export function DiscountBadge({
 
     return (
         <span
-            className={`absolute start-2 top-2 z-10 rounded bg-indigo-600 px-2 py-0.5 text-xs font-semibold text-white shadow-sm ${className}`}
+            className={`absolute start-2 top-2 z-10 rounded-md bg-public-danger px-2 py-0.5 text-xs font-bold text-white shadow-public-sm ${className}`}
         >
             {t('products.discountBadge', { percent })}
         </span>
@@ -27,10 +27,12 @@ export function ProductDiscountDetails({
     basePrice,
     compareAtPrice,
     currency = 'IRR',
+    compact = false,
 }: {
     basePrice: number;
     compareAtPrice?: number | null;
     currency?: string;
+    compact?: boolean;
 }) {
     const { formatCurrency, t } = useI18n();
     const discount = calcProductDiscount(basePrice, compareAtPrice);
@@ -39,22 +41,36 @@ export function ProductDiscountDetails({
         return null;
     }
 
+    if (compact) {
+        return (
+            <p className="text-xs text-public-muted" data-testid="product-discount">
+                {compareAtPrice != null && (
+                    <span className="me-1.5 line-through">
+                        {formatCurrency(compareAtPrice, currency)}
+                    </span>
+                )}
+                <span className="font-medium text-public-danger">
+                    {t('products.discountPercentLabel', {
+                        percent: discount.percent,
+                    })}
+                </span>
+            </p>
+        );
+    }
+
     return (
         <div className="mt-1 space-y-0.5 text-sm" data-testid="product-discount">
             {compareAtPrice != null && (
-                <p className="text-gray-500 line-through">
+                <p className="text-public-muted line-through">
                     {formatCurrency(compareAtPrice, currency)}
                 </p>
             )}
-            <p className="font-medium text-indigo-700">
+            <p className="font-medium text-public-danger">
                 {t('products.discountAmount', {
-                    amount: formatCurrency(
-                        Math.round(discount.amountRial / 10),
-                        'TOMAN',
-                    ),
+                    amount: formatCurrency(discount.amountRial, currency || 'IRR'),
                 })}
             </p>
-            <p className="text-indigo-700">
+            <p className="text-public-danger">
                 {t('products.discountPercentLabel', {
                     percent: discount.percent,
                 })}

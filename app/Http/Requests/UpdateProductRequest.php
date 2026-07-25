@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 class UpdateProductRequest extends FormRequest
 {
     use ValidatesProductGalleryInput;
+
     public function authorize(): bool
     {
         return $this->user() !== null;
@@ -47,7 +48,7 @@ class UpdateProductRequest extends FormRequest
      */
     public function productInput(): array
     {
-        return $this->safe()->only([
+        $data = $this->safe()->only([
             'name',
             'slug',
             'short_description',
@@ -58,10 +59,19 @@ class UpdateProductRequest extends FormRequest
             'base_price',
             'compare_at_price',
             'currency',
+            'sku',
             'stock_mode',
             'stock_quantity',
             'sort_order',
             'requires_shipping',
         ]);
+
+        // Blank SKU means "leave unchanged" so edit forms that omit/clear the field
+        // never wipe an existing store SKU unintentionally.
+        if (! array_key_exists('sku', $data) || $data['sku'] === null || $data['sku'] === '') {
+            unset($data['sku']);
+        }
+
+        return $data;
     }
 }

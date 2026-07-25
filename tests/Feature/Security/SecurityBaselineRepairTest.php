@@ -14,6 +14,7 @@ use App\Enums\StoreStatus;
 use App\Enums\TelegramBotConnectionStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Store;
 use App\Models\TelegramBot;
 use App\Models\User;
 use App\Payments\PaymentService;
@@ -227,7 +228,7 @@ class SecurityBaselineRepairTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Store}
+     * @return array{0: User, 1: Store}
      */
     private function seedCustomerCart(): array
     {
@@ -271,7 +272,7 @@ class SecurityBaselineRepairTest extends TestCase
     }
 
     /**
-     * @return array{0: User, 1: \App\Models\Store, 2: Order}
+     * @return array{0: User, 1: Store, 2: Order}
      */
     private function seedCustomerOrder(): array
     {
@@ -283,7 +284,7 @@ class SecurityBaselineRepairTest extends TestCase
     }
 
     /**
-     * @return array{0: \App\Models\Store, 1: string, 2: Payment}
+     * @return array{0: Store, 1: string, 2: Payment}
      */
     private function seedMiniAppCardToCardPayment(): array
     {
@@ -302,6 +303,7 @@ class SecurityBaselineRepairTest extends TestCase
         $store = $stores->createForOwner($owner, 'Evidence Throttle Shop');
         $store->status = StoreStatus::Active;
         $store->save();
+        $this->configureStoreCardDestination($store);
 
         $bot = new TelegramBot(['store_id' => $store->id]);
         $bot->setRawToken($token);
@@ -351,7 +353,8 @@ class SecurityBaselineRepairTest extends TestCase
      */
     private function seedWebCardToCardPayment(): array
     {
-        [$customer, , $order] = $this->seedCustomerOrder();
+        [$customer, $store, $order] = $this->seedCustomerOrder();
+        $this->configureStoreCardDestination($store);
         $payment = app(PaymentService::class)->createForOrder(
             $customer,
             $order,
@@ -393,11 +396,12 @@ class SecurityBaselineRepairTest extends TestCase
 
         $bindings->bindPlatform('subscription.plans_enabled', [$plan->slug]);
         $subscriptions->selectPlan($owner, $plan);
+        $this->configurePlatformCardDestination();
 
         return $owner->fresh();
     }
 
-    private function openMiniAppSession(\App\Models\Store $store, string $token, int $telegramUserId): void
+    private function openMiniAppSession(Store $store, string $token, int $telegramUserId): void
     {
         $initData = $this->signedInitData($token, [
             'id' => $telegramUserId,

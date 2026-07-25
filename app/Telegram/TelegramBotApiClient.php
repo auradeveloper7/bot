@@ -4,11 +4,12 @@ namespace App\Telegram;
 
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\RequestException;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 /**
- * Minimal Telegram Bot API client (getMe only). No package; no URL logging of tokens.
+ * Telegram Bot API client. Never logs tokens or raw request URLs containing tokens.
  */
 final class TelegramBotApiClient
 {
@@ -22,38 +23,14 @@ final class TelegramBotApiClient
 
     public function getMe(string $token): TelegramBotIdentity
     {
-        $token = trim($token);
-        $this->assertTokenShape($token);
-
         try {
-            $response = Http::baseUrl(self::BASE)
-                ->acceptJson()
-                ->timeout(self::TIMEOUT_SECONDS)
-                ->retry(
-                    self::RETRIES,
-                    self::RETRY_SLEEP_MS,
-                    when: fn ($exception) => $exception instanceof ConnectionException,
-                    throw: false,
-                )
-                ->get($this->methodPath($token, 'getMe'));
-        } catch (ConnectionException $e) {
-            throw new RuntimeException('Telegram API is unreachable.', 0, $this->redactPrevious($e, $token));
-        } catch (RequestException $e) {
-            throw new RuntimeException('Telegram API request failed.', 0, $this->redactPrevious($e, $token));
-        }
-
-        if (! $response->successful()) {
+            $result = $this->call($token, 'getMe');
+        } catch (RuntimeException) {
             throw new RuntimeException('Telegram rejected the bot token.');
         }
 
-        $payload = $response->json();
-        if (! is_array($payload) || ($payload['ok'] ?? false) !== true) {
-            throw new RuntimeException('Telegram rejected the bot token.');
-        }
-
-        $result = $payload['result'] ?? null;
         if (! is_array($result) || ! isset($result['id'])) {
-            throw new RuntimeException('Telegram returned an unexpected response.');
+            throw new RuntimeException('Telegram rejected the bot token.');
         }
 
         $username = isset($result['username']) && is_string($result['username'])
@@ -70,6 +47,128 @@ final class TelegramBotApiClient
         );
     }
 
+    /**
+     * @param  array{type: string, text?: string, web_app?: array{url: string}}  $menuButton
+     */
+    public function setChatMenuButton(string $token, array $menuButton, ?int $chatId = null): void
+    {
+        $payload = ['menu_button' => $menuButton];
+        if ($chatId !== null) {
+            $payload['chat_id'] = $chatId;
+        }
+
+        $this->call($token, 'setChatMenuButton', $payload);
+    }
+
+    /**
+     * @param  list<string>|null  $allowedUpdates
+     */
+    public function setWebhook(
+        string $token,
+        string $url,
+        string $secretToken,
+        ?array $allowedUpdates = null,
+    ): void {
+        $payload = [
+            'url' => $url,
+            'secret_token' => $secretToken,
+            'drop_pending_updates' => false,
+        ];
+
+        if ($allowedUpdates !== null) {
+            $payload['allowed_updates'] = $allowedUpdates;
+        }
+
+        $this->call($token, 'setWebhook', $payload);
+    }
+
+    public function deleteWebhook(string $token, bool $dropPendingUpdates = false): void
+    {
+        $this->call($token, 'deleteWebhook', [
+            'drop_pending_updates' => $dropPendingUpdates,
+        ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function getWebhookInfo(string $token): array
+    {
+        $result = $this->call($token, 'getWebhookInfo');
+
+        return is_array($result) ? $result : [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $extra
+     */
+    public function sendMessage(
+        string $token,
+        int|string $chatId,
+        string $text,
+        array $extra = [],
+    ): void {
+        $payload = array_merge([
+            'chat_id' => $chatId,
+            'text' => $text,
+            'disable_web_page_preview' => true,
+        ], $extra);
+
+        $this->call($token, 'sendMessage', $payload);
+    }
+
+    public function answerCallbackQuery(string $token, string $callbackQueryId, ?string $text = null): void
+    {
+        $payload = ['callback_query_id' => $callbackQueryId];
+        if ($text !== null && $text !== '') {
+            $payload['text'] = $text;
+        }
+
+        $this->call($token, 'answerCallbackQuery', $payload);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>|true|null
+     */
+    private function call(string $token, string $method, array $payload = []): mixed
+    {
+        $token = trim($token);
+        $this->assertTokenShape($token);
+
+        try {
+            $pending = Http::baseUrl(self::BASE)
+                ->acceptJson()
+                ->timeout(self::TIMEOUT_SECONDS)
+                ->retry(
+                    self::RETRIES,
+                    self::RETRY_SLEEP_MS,
+                    when: fn ($exception) => $exception instanceof ConnectionException,
+                    throw: false,
+                );
+
+            /** @var Response $response */
+            $response = $payload === []
+                ? $pending->get($this->methodPath($token, $method))
+                : $pending->asJson()->post($this->methodPath($token, $method), $payload);
+        } catch (ConnectionException) {
+            throw new RuntimeException('Telegram API is unreachable.');
+        } catch (RequestException) {
+            throw new RuntimeException('Telegram API request failed.');
+        }
+
+        if (! $response->successful()) {
+            throw new RuntimeException('Telegram API request was rejected.');
+        }
+
+        $body = $response->json();
+        if (! is_array($body) || ($body['ok'] ?? false) !== true) {
+            throw new RuntimeException('Telegram API request was rejected.');
+        }
+
+        return $body['result'] ?? null;
+    }
+
     private function methodPath(string $token, string $method): string
     {
         // Path-only relative to baseUrl — callers must never log this string.
@@ -81,11 +180,5 @@ final class TelegramBotApiClient
         if ($token === '' || ! preg_match('/^\d+:[A-Za-z0-9_-]+$/', $token)) {
             throw new RuntimeException('Invalid bot token format.');
         }
-    }
-
-    private function redactPrevious(\Throwable $e, string $token): ?\Throwable
-    {
-        // Do not chain originals that may embed the token in the message/URI.
-        return null;
     }
 }

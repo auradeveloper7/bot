@@ -10,6 +10,9 @@ use App\Models\StoreTemplateAssignment;
 use App\Models\TelegramBot;
 use App\Models\TelegramMiniAppSession;
 use App\Models\User;
+use App\Payments\CardToCardDestination;
+use App\Payments\PaymentGateway;
+use App\Payments\UnavailablePaymentGateway;
 use App\Rules\BusinessRuleEngine;
 use App\Rules\EvaluationContext;
 use App\Telegram\MiniApp\TelegramMiniAppSessionService;
@@ -27,6 +30,7 @@ final class StorefrontContextService
         private readonly TelegramMiniAppSessionService $miniApp,
         private readonly BusinessRuleEngine $rules,
         private readonly StoreLogoStorage $logos,
+        private readonly PaymentGateway $gateway,
     ) {}
 
     /**
@@ -145,15 +149,49 @@ final class StorefrontContextService
     public function enabledPaymentMethods(Store $store): array
     {
         $ctx = new EvaluationContext(storeId: $store->id);
+        $prefs = is_array($store->payment_preferences) ? $store->payment_preferences : [];
         $methods = [];
 
-        if ((bool) $this->rules->effectiveValue('pay.card_to_card_enabled', $ctx)) {
+        $cardEnabled = (bool) $this->rules->effectiveValue('pay.card_to_card_enabled', $ctx)
+            && (bool) ($prefs['card_to_card'] ?? true)
+            && CardToCardDestination::storeIsConfigured($store);
+
+        if ($cardEnabled) {
             $methods[] = PaymentMethod::CardToCard->value;
         }
-        if ((bool) $this->rules->effectiveValue('pay.online_gateway_enabled', $ctx)) {
+
+        // V1: online gateway is not integrated (UnavailablePaymentGateway outside testing).
+        $onlineEnabled = ! ($this->gateway instanceof UnavailablePaymentGateway)
+            && (bool) $this->rules->effectiveValue('pay.online_gateway_enabled', $ctx)
+            && (bool) ($prefs['online_gateway'] ?? true);
+
+        if ($onlineEnabled) {
             $methods[] = PaymentMethod::OnlineGateway->value;
         }
 
         return $methods;
+    }
+
+    /**
+     * Explain why card-to-card is missing from enabled methods (for clear UI copy).
+     */
+    public function cardToCardUnavailableReason(Store $store): ?string
+    {
+        $ctx = new EvaluationContext(storeId: $store->id);
+        $prefs = is_array($store->payment_preferences) ? $store->payment_preferences : [];
+
+        if (! (bool) $this->rules->effectiveValue('pay.card_to_card_enabled', $ctx)) {
+            return null;
+        }
+
+        if (! (bool) ($prefs['card_to_card'] ?? true)) {
+            return null;
+        }
+
+        if (CardToCardDestination::storeIsConfigured($store)) {
+            return null;
+        }
+
+        return 'card_destination_missing';
     }
 }

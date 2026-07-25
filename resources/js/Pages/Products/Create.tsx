@@ -44,6 +44,7 @@ export default function Create({
                             base_price: 0,
                             compare_at_price: '',
                             currency: 'IRR',
+                            sku: '',
                             stock_mode: 'finite',
                             stock_quantity: 0,
                             sort_order: 0,

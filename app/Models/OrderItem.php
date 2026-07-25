@@ -18,8 +18,11 @@ class OrderItem extends Model
     protected $fillable = [
         'order_id',
         'product_id',
+        'variant_id',
         'product_name',
         'product_sku',
+        'variant_sku',
+        'variant_options',
         'product_type',
         'requires_shipping',
         'quantity',
@@ -38,6 +41,7 @@ class OrderItem extends Model
             'unit_price' => 'integer',
             'line_total' => 'integer',
             'requires_shipping' => 'boolean',
+            'variant_options' => 'array',
         ];
     }
 
@@ -51,6 +55,11 @@ class OrderItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -60,8 +69,11 @@ class OrderItem extends Model
             'id' => $this->id,
             'order_id' => $this->order_id,
             'product_id' => $this->product_id,
+            'variant_id' => $this->variant_id,
             'product_name' => $this->product_name,
             'product_sku' => $this->product_sku,
+            'variant_sku' => $this->variant_sku,
+            'variant_options' => $this->variant_options ?? [],
             'product_type' => $this->product_type,
             'requires_shipping' => (bool) $this->requires_shipping,
             'quantity' => $this->quantity,

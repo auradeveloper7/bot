@@ -2,23 +2,27 @@
 
 namespace App\Catalog;
 
+use App\Entitlements\EntitlementEvaluationService;
 use App\Enums\ProductStatus;
 use App\Enums\ProductStructure;
 use App\Enums\ProductType;
 use App\Enums\StockMode;
-use App\Entitlements\EntitlementEvaluationService;
+use App\Enums\VariantStatus;
+use App\Identity\PlatformAdminGate;
 use App\Models\Feature;
 use App\Models\Product;
 use App\Models\ProductCategory;
+use App\Models\ProductVariant;
 use App\Models\Store;
 use App\Models\User;
 use App\Rules\BusinessRuleEngine;
 use App\Rules\EvaluationContext;
 use App\Tenancy\CurrentStoreResolver;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -40,6 +44,12 @@ final class ProductCatalogService
     {
         $store = $this->stores->resolve($actor);
 
+        // Platform admins are not store tenants; CurrentStoreResolver returns null for them.
+        // Owner dashboard still opens (no catalog gate), but product APIs need a store context.
+        if ($store === null && PlatformAdminGate::allows($actor)) {
+            $store = Store::query()->orderBy('id')->first();
+        }
+
         if ($store === null || ! Gate::forUser($actor)->allows('viewAny', [Product::class, $store])) {
             throw new AuthorizationException('This action is unauthorized.');
         }
@@ -60,6 +70,97 @@ final class ProductCatalogService
             ->orderBy('sort_order')
             ->orderByDesc('id')
             ->get();
+    }
+
+    /**
+     * Store-scoped owner product list with search / filter / sort / pagination.
+     *
+     * @param  array{
+     *     search?: string|null,
+     *     status?: string|null,
+     *     category_id?: int|string|null,
+     *     sort?: string|null,
+     *     per_page?: int|null
+     * }  $filters
+     * @return LengthAwarePaginator<int, Product>
+     */
+    public function paginateForActor(User $actor, array $filters = []): LengthAwarePaginator
+    {
+        $store = $this->resolveCurrentStore($actor);
+
+        $query = Product::query()
+            ->with(['category', 'images'])
+            ->where('store_id', $store->id);
+
+        $search = trim((string) ($filters['search'] ?? ''));
+        if ($search !== '') {
+            $like = '%'.$search.'%';
+            $query->where(function (Builder $builder) use ($like): void {
+                $builder->where('name', 'like', $like)
+                    ->orWhere('sku', 'like', $like);
+            });
+        }
+
+        $status = trim((string) ($filters['status'] ?? ''));
+        if ($status !== '') {
+            $statusEnum = ProductStatus::tryFrom($status);
+            if ($statusEnum === null) {
+                throw ValidationException::withMessages([
+                    'status' => 'Invalid product status filter.',
+                ]);
+            }
+            $query->where('status', $statusEnum->value);
+        }
+
+        if (array_key_exists('category_id', $filters) && $filters['category_id'] !== null && $filters['category_id'] !== '') {
+            $categoryId = (int) $filters['category_id'];
+            $belongs = ProductCategory::query()
+                ->where('store_id', $store->id)
+                ->whereKey($categoryId)
+                ->exists();
+            if (! $belongs) {
+                throw ValidationException::withMessages([
+                    'category_id' => 'Category not found in this store.',
+                ]);
+            }
+            $query->where('category_id', $categoryId);
+        }
+
+        $this->applyOwnerListSort($query, (string) ($filters['sort'] ?? 'newest'));
+
+        $perPage = (int) ($filters['per_page'] ?? 15);
+        if ($perPage < 1) {
+            $perPage = 15;
+        }
+        if ($perPage > 50) {
+            $perPage = 50;
+        }
+
+        return $query->paginate($perPage)->withQueryString();
+    }
+
+    private function applyOwnerListSort(Builder $query, string $sort): void
+    {
+        switch ($sort) {
+            case 'oldest':
+                $query->orderBy('id');
+                break;
+            case 'name':
+                $query->orderBy('name')->orderByDesc('id');
+                break;
+            case 'price':
+                $query->orderBy('base_price')->orderByDesc('id');
+                break;
+            case 'stock':
+                $query->orderByRaw('CASE WHEN stock_mode = ? THEN 1 ELSE 0 END', [StockMode::Unlimited->value])
+                    ->orderBy('stock_quantity')
+                    ->orderByDesc('id');
+                break;
+            case 'newest':
+            default:
+                $query->orderByDesc('id');
+                break;
+        }
     }
 
     public function findForActor(User $actor, int $productId): Product
@@ -105,6 +206,84 @@ final class ProductCatalogService
             'description' => isset($input['description']) ? (string) $input['description'] : null,
             'sort_order' => (int) ($input['sort_order'] ?? 0),
         ]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $input
+     */
+    public function updateCategory(User $actor, ProductCategory $category, array $input): ProductCategory
+    {
+        $store = $this->resolveCurrentStore($actor);
+        $category = $this->assertCategoryInStore($store, $category);
+
+        if (! Gate::forUser($actor)->allows('manageCategories', [Product::class, $store])) {
+            throw new AuthorizationException('This action is unauthorized.');
+        }
+
+        if (array_key_exists('name', $input)) {
+            $name = trim((string) $input['name']);
+            if ($name === '') {
+                throw ValidationException::withMessages(['name' => 'Category name is required.']);
+            }
+            $category->name = $name;
+        }
+
+        if (array_key_exists('slug', $input)) {
+            $slug = Str::slug((string) $input['slug']);
+            if ($slug === '') {
+                $slug = Str::slug((string) $category->name);
+            }
+            if ($slug === '') {
+                throw ValidationException::withMessages(['slug' => 'Category slug is required.']);
+            }
+            $this->assertCategorySlugAvailable($store, $slug, $category->id);
+            $category->slug = $slug;
+        }
+
+        if (array_key_exists('description', $input)) {
+            $value = $input['description'];
+            $category->description = $value === null || $value === '' ? null : (string) $value;
+        }
+
+        if (array_key_exists('sort_order', $input)) {
+            $category->sort_order = (int) $input['sort_order'];
+        }
+
+        $category->save();
+
+        return $category->refresh();
+    }
+
+    public function deleteCategory(User $actor, ProductCategory $category): void
+    {
+        $store = $this->resolveCurrentStore($actor);
+        $category = $this->assertCategoryInStore($store, $category);
+
+        if (! Gate::forUser($actor)->allows('manageCategories', [Product::class, $store])) {
+            throw new AuthorizationException('This action is unauthorized.');
+        }
+
+        $productCount = Product::query()
+            ->where('store_id', $store->id)
+            ->where('category_id', $category->id)
+            ->count();
+
+        if ($productCount > 0) {
+            throw ValidationException::withMessages([
+                'category' => 'Cannot delete a category that still has products. Move or uncategorize products first.',
+            ]);
+        }
+
+        $category->delete();
+    }
+
+    private function assertCategoryInStore(Store $store, ProductCategory $category): ProductCategory
+    {
+        if ((int) $category->store_id !== (int) $store->id) {
+            throw new AuthorizationException('This action is unauthorized.');
+        }
+
+        return $category->loadMissing('store');
     }
 
     /**
@@ -185,6 +364,7 @@ final class ProductCatalogService
             'currency' => $product->currency,
         ]);
         $this->assertDigitalEntitlementIfNeeded($store, $product->product_type);
+        $this->assertVariablePublishReady($product);
 
         $product->status = ProductStatus::Published;
         $product->published_at = $product->published_at ?? now();
@@ -323,6 +503,15 @@ final class ProductCatalogService
             );
         }
 
+        $nextStructure = $payload['product_structure'] ?? $existing?->product_structure;
+        if ($existing !== null
+            && isset($payload['product_structure'])
+            && $existing->product_structure === ProductStructure::Variable
+            && $payload['product_structure'] === ProductStructure::Simple
+        ) {
+            $this->assertCanConvertVariableToSimple($existing);
+        }
+
         if (array_key_exists('base_price', $input) || $existing === null) {
             $payload['base_price'] = $this->requireMinorUnits($input['base_price'] ?? null, 'base_price');
         }
@@ -338,7 +527,10 @@ final class ProductCatalogService
             $payload['currency'] = $currency;
         }
 
-        if (array_key_exists('sku', $input)) {
+        if ($nextStructure === ProductStructure::Variable) {
+            // D-089: variable parents never keep a product-level SKU.
+            $payload['sku'] = null;
+        } elseif (array_key_exists('sku', $input)) {
             $sku = is_string($input['sku']) ? trim($input['sku']) : $input['sku'];
             $payload['sku'] = $sku === '' || $sku === null ? null : (string) $sku;
             if ($payload['sku'] !== null) {
@@ -476,6 +668,36 @@ final class ProductCatalogService
         }
         if ($query->exists()) {
             throw ValidationException::withMessages(['sku' => 'This SKU is already taken in this store.']);
+        }
+
+        if (ProductVariant::query()->where('store_id', $store->id)->where('sku', $sku)->exists()) {
+            throw ValidationException::withMessages(['sku' => 'This SKU is already taken in this store.']);
+        }
+    }
+
+    private function assertCanConvertVariableToSimple(Product $product): void
+    {
+        if ($product->options()->exists() || $product->variants()->exists()) {
+            throw ValidationException::withMessages([
+                'product_structure' => 'Remove all options and variants before converting to a simple product.',
+            ]);
+        }
+    }
+
+    private function assertVariablePublishReady(Product $product): void
+    {
+        if ($product->product_structure !== ProductStructure::Variable) {
+            return;
+        }
+
+        $hasActive = $product->variants()
+            ->where('status', VariantStatus::Active)
+            ->exists();
+
+        if (! $hasActive) {
+            throw ValidationException::withMessages([
+                'status' => 'Variable products require at least one active variant before publishing.',
+            ]);
         }
     }
 

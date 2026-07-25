@@ -1,3 +1,127 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+:root {
+    color-scheme: light;
+    --public-bg: #f8fafc;
+    --public-bg-elevated: #ffffff;
+    --public-fg: #0f172a;
+    --public-fg-muted: #64748b;
+    --public-border: #e2e8f0;
+    --public-border-strong: #cbd5e1;
+    --public-primary: #4f46e5;
+    --public-primary-hover: #4338ca;
+    --public-primary-fg: #ffffff;
+    --public-primary-soft: #eef2ff;
+    --public-primary-soft-fg: #3730a3;
+    --public-success: #059669;
+    --public-success-soft: #ecfdf5;
+    --public-danger: #dc2626;
+    --public-danger-soft: #fef2f2;
+    --public-shadow: 0 10px 30px -18px rgb(15 23 42 / 0.28);
+    --public-shadow-sm: 0 1px 2px rgb(15 23 42 / 0.06);
+    --public-ring: #6366f1;
+    --public-hero-bg: #eef2ff;
+    --public-hero-fg: #0f172a;
+    --public-hero-muted: #475569;
+    --public-overlay: rgb(15 23 42 / 0.04);
+}
+
+.dark {
+    color-scheme: dark;
+    --public-bg: #0b1220;
+    --public-bg-elevated: #111827;
+    --public-fg: #f8fafc;
+    --public-fg-muted: #94a3b8;
+    --public-border: #1f2937;
+    --public-border-strong: #334155;
+    --public-primary: #818cf8;
+    --public-primary-hover: #a5b4fc;
+    --public-primary-fg: #0b1220;
+    --public-primary-soft: #1e1b4b;
+    --public-primary-soft-fg: #c7d2fe;
+    --public-success: #34d399;
+    --public-success-soft: #064e3b;
+    --public-danger: #f87171;
+    --public-danger-soft: #7f1d1d;
+    --public-shadow: 0 14px 36px -20px rgb(0 0 0 / 0.7);
+    --public-shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+    --public-ring: #818cf8;
+    --public-hero-bg: #111827;
+    --public-hero-fg: #f8fafc;
+    --public-hero-muted: #94a3b8;
+    --public-overlay: rgb(255 255 255 / 0.04);
+}
+
+@layer base {
+    html {
+        @apply scroll-smooth;
+    }
+
+    body {
+        background-color: var(--public-bg);
+        color: var(--public-fg);
+        font-family: Vazirmatn, Figtree, ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: -0.01em;
+        -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+        outline: 2px solid var(--public-ring);
+        outline-offset: 2px;
+    }
+
+    h1,
+    h2,
+    h3 {
+        letter-spacing: -0.02em;
+        font-weight: 700;
+    }
+}
+
+@layer components {
+    .public-surface {
+        background-color: var(--public-bg-elevated);
+        color: var(--public-fg);
+        border-color: var(--public-border);
+    }
+
+    .public-muted {
+        color: var(--public-fg-muted);
+    }
+
+    .public-input {
+        @apply block w-full rounded-xl border px-3 py-2.5 text-sm shadow-sm transition;
+        background-color: var(--public-bg-elevated);
+        border-color: var(--public-border);
+        color: var(--public-fg);
+    }
+
+    .public-input:focus {
+        border-color: var(--public-primary);
+        --tw-ring-color: var(--public-ring);
+    }
+
+    .public-label {
+        @apply block text-sm font-medium;
+        color: var(--public-fg);
+    }
+
+    .miniapp-shell {
+        font-family: Vazirmatn, Figtree, ui-sans-serif, system-ui, sans-serif;
+        letter-spacing: -0.01em;
+    }
+
+    .miniapp-product-card {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .miniapp-nav-item {
+        -webkit-tap-highlight-color: transparent;
+    }
+
+    .miniapp-nav-item[aria-current='page'] .miniapp-nav-icon {
+        transform: translateY(-1px);
+    }
+}

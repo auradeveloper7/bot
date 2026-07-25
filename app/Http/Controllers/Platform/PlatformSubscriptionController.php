@@ -26,9 +26,15 @@ class PlatformSubscriptionController extends Controller
             ->orderByDesc('id')
             ->limit(100)
             ->get()
-            ->map(fn (StoreSubscription $row) => array_merge($row->toPayload(), [
-                'store_name' => $row->store?->name,
-            ]))
+            ->map(function (StoreSubscription $row): array {
+                $meta = is_array($row->meta) ? $row->meta : [];
+                $source = $meta['activation_source'] ?? null;
+
+                return array_merge($row->toPayload(), [
+                    'store_name' => $row->store?->name,
+                    'activation_source' => is_string($source) && $source !== '' ? $source : null,
+                ]);
+            })
             ->values();
 
         return Inertia::render('Platform/Subscriptions/Index', [

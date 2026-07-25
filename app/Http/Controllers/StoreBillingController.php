@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Billing\StoreSubscriptionService;
 use App\Billing\StoreTrialService;
 use App\Billing\SubscriptionPlanService;
+use App\Models\Store;
 use App\Models\StoreSubscription;
 use App\Models\StoreTrial;
 use App\Models\SubscriptionPlan;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -31,6 +33,7 @@ class StoreBillingController extends Controller
             ->values();
 
         return Inertia::render('Billing/Plans', [
+            ...$this->ownerShell($request->user(), $store),
             'plans' => $items,
             'canSelect' => $request->user()->can('selectSubscription', $store),
             'status' => session('status'),
@@ -45,6 +48,7 @@ class StoreBillingController extends Controller
         $current = $this->subscriptions->currentForActor($request->user());
 
         return Inertia::render('Billing/Subscription', [
+            ...$this->ownerShell($request->user(), $store),
             'subscription' => $current?->toPayload(),
             'canManage' => $request->user()->can('selectSubscription', $store),
             'status' => session('status'),
@@ -59,6 +63,7 @@ class StoreBillingController extends Controller
         $current = $this->trials->currentForActor($request->user());
 
         return Inertia::render('Billing/Trial', [
+            ...$this->ownerShell($request->user(), $store),
             'trial' => $current?->toPayload(),
             'canManage' => $request->user()->can('startTrial', $store),
             'status' => session('status'),
@@ -117,5 +122,16 @@ class StoreBillingController extends Controller
         return redirect()
             ->route('store.billing.trial')
             ->with('status', 'Trial cancelled.');
+    }
+
+    /**
+     * @return array{storeName: string, ownerName: string}
+     */
+    private function ownerShell(?User $user, Store $store): array
+    {
+        return [
+            'storeName' => $store->name,
+            'ownerName' => $user?->name ?? 'Owner',
+        ];
     }
 }

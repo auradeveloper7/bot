@@ -8,7 +8,6 @@ use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
 use App\Enums\PlanStatus;
-use App\Enums\Role;
 use App\Enums\SubscriptionStatus;
 use App\Models\Order;
 use App\Models\Payment;
@@ -16,6 +15,8 @@ use App\Models\Store;
 use App\Models\StoreSubscription;
 use App\Models\User;
 use App\Notifications\NotificationDispatcher;
+use App\Telegram\TelegramOperationalEventPublisher;
+use Carbon\Carbon;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -28,7 +29,8 @@ use RuntimeException;
 
 /**
  * Trusted payment foundation for store orders and platform subscriptions.
- * Amounts/currencies come only from payable snapshots. No card/banking secrets stored.
+ * Amounts/currencies come only from payable snapshots.
+ * Card-to-card destination is snapshotted onto each payment (immutable for that payment).
  */
 final class PaymentService
 {
@@ -39,6 +41,7 @@ final class PaymentService
         private readonly StoreSubscriptionService $subscriptions,
         private readonly PaymentGateway $gateway,
         private readonly NotificationDispatcher $notifications,
+        private readonly TelegramOperationalEventPublisher $telegramEvents,
     ) {}
 
     public function createForOrder(
@@ -59,6 +62,17 @@ final class PaymentService
         $currency = (string) $order->currency;
         $this->assertPositiveMinor($amount, $currency);
 
+        $destinationSnapshot = null;
+        if ($method === PaymentMethod::CardToCard) {
+            $store = Store::query()->whereKey($order->store_id)->first();
+            if ($store === null || (int) $store->id !== (int) $order->store_id) {
+                throw ValidationException::withMessages([
+                    'store' => 'Store not found for this order.',
+                ]);
+            }
+            $destinationSnapshot = CardToCardDestination::requireStoreDestination($store);
+        }
+
         return $this->createPayment(
             actor: $actor,
             storeId: (int) $order->store_id,
@@ -68,6 +82,7 @@ final class PaymentService
             amountMinor: $amount,
             currency: $currency,
             idempotencyKey: $idempotencyKey,
+            destinationSnapshot: $destinationSnapshot,
             afterCreate: function (Payment $payment) use ($order): void {
                 $this->orders->markAwaitingPaymentFromTrustedPayment($order);
             },
@@ -103,6 +118,11 @@ final class PaymentService
         $currency = (string) $plan->currency;
         $this->assertPositiveMinor($amount, $currency);
 
+        $destinationSnapshot = null;
+        if ($method === PaymentMethod::CardToCard) {
+            $destinationSnapshot = CardToCardDestination::requirePlatformDestination();
+        }
+
         return $this->createPayment(
             actor: $actor,
             storeId: (int) $subscription->store_id,
@@ -112,6 +132,7 @@ final class PaymentService
             amountMinor: $amount,
             currency: $currency,
             idempotencyKey: $idempotencyKey,
+            destinationSnapshot: $destinationSnapshot,
         );
     }
 
@@ -151,14 +172,14 @@ final class PaymentService
         }
 
         try {
-            $transferred = \Carbon\Carbon::parse($transferredAt);
+            $transferred = Carbon::parse($transferredAt);
         } catch (\Throwable) {
             throw ValidationException::withMessages([
                 'transferred_at' => 'transferred_at must be a valid datetime.',
             ]);
         }
 
-        return DB::transaction(function () use ($actor, $payment, $payerName, $transferReference, $transferred, $receipt): Payment {
+        return DB::transaction(function () use ($payment, $payerName, $transferReference, $transferred, $receipt): Payment {
             $row = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $this->assertSamePayment($payment, $row);
 
@@ -181,15 +202,19 @@ final class PaymentService
                 'transferred_at' => $transferred->toIso8601String(),
             ];
 
-            if ($receipt !== null) {
-                $stored = $this->storePrivateReceipt($row, $receipt);
-                if ($row->receipt_path) {
-                    $this->deleteReceiptIfOwned($row, $row->receipt_path);
-                }
-                $row->receipt_path = $stored['storage_path'];
-                $meta['receipt_original_name'] = $stored['original_name'];
-                $meta['receipt_mime'] = $stored['mime_type'];
+            if ($receipt === null) {
+                throw ValidationException::withMessages([
+                    'receipt' => 'A receipt image or PDF is required.',
+                ]);
             }
+
+            $stored = $this->storePrivateReceipt($row, $receipt);
+            if ($row->receipt_path) {
+                $this->deleteReceiptIfOwned($row, $row->receipt_path);
+            }
+            $row->receipt_path = $stored['storage_path'];
+            $meta['receipt_original_name'] = $stored['original_name'];
+            $meta['receipt_mime'] = $stored['mime_type'];
 
             $row->evidence_meta = $meta;
             $row->status = PaymentStatus::AwaitingReview;
@@ -255,6 +280,7 @@ final class PaymentService
 
             $failed = $row->refresh();
             $this->notifications->notifyPaymentOutcome($failed);
+            $this->telegramEvents->publishPaymentOutcome($failed);
 
             return $failed;
         });
@@ -322,6 +348,7 @@ final class PaymentService
 
             $failed = $row->refresh();
             $this->notifications->notifyPaymentOutcome($failed);
+            $this->telegramEvents->publishPaymentOutcome($failed);
 
             return $failed;
         });
@@ -518,6 +545,47 @@ final class PaymentService
     }
 
     /**
+     * Store-owner payment inbox (order payments for the actor's current store).
+     *
+     * @return Collection<int, Payment>
+     */
+    public function listForStoreOwner(User $actor, ?PaymentStatus $status = null): Collection
+    {
+        $store = $this->orders->resolveCurrentStore($actor);
+
+        $query = Payment::query()
+            ->with(['payer', 'payable'])
+            ->where('store_id', $store->id)
+            ->where('purpose', PaymentPurpose::StoreOrder)
+            ->orderByDesc('id');
+
+        if ($status !== null) {
+            $query->where('status', $status);
+        }
+
+        return $query->get()->filter(
+            fn (Payment $payment): bool => Gate::forUser($actor)->allows('viewStorePayment', $payment)
+        )->values();
+    }
+
+    public function findForStoreOwnerById(User $actor, int $paymentId): Payment
+    {
+        $store = $this->orders->resolveCurrentStore($actor);
+
+        $payment = Payment::query()
+            ->with(['payer', 'payable', 'store'])
+            ->where('store_id', $store->id)
+            ->whereKey($paymentId)
+            ->first();
+
+        if ($payment === null || ! Gate::forUser($actor)->allows('viewStorePayment', $payment)) {
+            throw new AuthorizationException('This action is unauthorized.');
+        }
+
+        return $payment;
+    }
+
+    /**
      * @return Collection<int, Payment>
      */
     public function listAwaitingReviewForPlatform(User $admin): Collection
@@ -610,6 +678,7 @@ final class PaymentService
 
             $succeeded = $row->refresh();
             $this->notifications->notifyPaymentOutcome($succeeded);
+            $this->telegramEvents->publishPaymentOutcome($succeeded);
 
             if ($succeeded->purpose === PaymentPurpose::StoreOrder) {
                 $order = Order::query()->whereKey($succeeded->payable_id)->first();
@@ -667,6 +736,7 @@ final class PaymentService
     }
 
     /**
+     * @param  array{card_number: string, card_holder_name: string, instructions: string|null, source: string, snapshotted_at: string}|null  $destinationSnapshot
      * @param  callable(Payment):void|null  $afterCreate
      */
     private function createPayment(
@@ -678,6 +748,7 @@ final class PaymentService
         int $amountMinor,
         string $currency,
         ?string $idempotencyKey,
+        ?array $destinationSnapshot = null,
         ?callable $afterCreate = null,
     ): Payment {
         $key = $idempotencyKey !== null ? trim($idempotencyKey) : null;
@@ -699,6 +770,7 @@ final class PaymentService
             $amountMinor,
             $currency,
             $key,
+            $destinationSnapshot,
             $afterCreate,
         ): Payment {
             Store::query()->whereKey($storeId)->lockForUpdate()->firstOrFail();
@@ -736,6 +808,7 @@ final class PaymentService
                 'amount_minor' => $amountMinor,
                 'currency' => strtoupper($currency),
                 'idempotency_key' => $key,
+                'destination_snapshot' => $destinationSnapshot,
             ]);
 
             if ($afterCreate !== null) {

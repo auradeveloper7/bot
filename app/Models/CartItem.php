@@ -18,6 +18,7 @@ class CartItem extends Model
     protected $fillable = [
         'cart_id',
         'product_id',
+        'variant_id',
         'quantity',
         'unit_price',
         'currency',
@@ -45,6 +46,11 @@ class CartItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function variant(): BelongsTo
+    {
+        return $this->belongsTo(ProductVariant::class, 'variant_id');
+    }
+
     public function lineTotal(): int
     {
         return $this->unit_price * $this->quantity;
@@ -55,11 +61,32 @@ class CartItem extends Model
      */
     public function toPayload(): array
     {
+        $variant = $this->relationLoaded('variant') ? $this->variant : null;
+        $variantOptions = [];
+
+        if ($variant !== null) {
+            $variant->loadMissing('optionValues.option');
+            $variantOptions = $variant->optionValues
+                ->sortBy(fn ($value) => [(int) $value->product_option_id, (int) $value->id])
+                ->map(fn ($value) => [
+                    'name' => (string) ($value->option?->name ?? ''),
+                    'value' => (string) $value->value,
+                ])
+                ->values()
+                ->all();
+        }
+
         return [
             'id' => $this->id,
             'cart_id' => $this->cart_id,
             'product_id' => $this->product_id,
+            'variant_id' => $this->variant_id,
             'product_name' => $this->product_name,
+            'product_slug' => $this->relationLoaded('product')
+                ? $this->product?->slug
+                : null,
+            'variant_sku' => $variant?->sku,
+            'variant_options' => $variantOptions,
             'quantity' => $this->quantity,
             'unit_price' => $this->unit_price,
             'line_total' => $this->lineTotal(),

@@ -1,23 +1,21 @@
 # Project Status
 
-- **Phase:** Aura V1 **Production Ready**
+- **Phase:** Aura **V1.0** released (A6 Final QA)
 
-- **Release:** `v1.0.0-rc1`
+- **Release:** `Aura V1.0` — see `.project-brain/releases/AURA_V1_RELEASE.md`
 
-- **GitHub snapshot:** saved (branch push; tag deferred — current branch is not `main`)
+- **Go / No-Go:** **CONDITIONAL GO** (first merchant after production host checklist)
 
-- **Local acceptance testing:** still in progress
+- **Payment (V1.0):** Card-to-card only in production
+
+- **Automated QA:** 532 tests / 3822 assertions PASS; `npm run build` PASS; Smoke A5 PASS
 
 - **Active task:** —
 
-- **Status line:** V1 complete — production deployment prepared (TASK-026)
+- **Status line:** V1.0 feature-frozen for first merchant; Phase B deferred
 
-- **Last completed task:** TASK-026 (Production Deployment Preparation)
+- **Last completed:** Phase A6 — Final QA and Aura V1.0 Release
 
-- **Next task:** — (V1 feature-frozen; no V2 tasks in scope)
+- **Deployment artifacts:** `.project-brain/deployment/`, `.project-brain/releases/`, `docker-compose.prod.yml`, `.env.production.example`
 
-- **Parent TASK-025:** Complete (025-A through 025-J PASS)
-
-- **Deployment artifacts:** `.project-brain/deployment/`, `docker-compose.prod.yml`, `.env.production.example`
-
-- **Last updated:** 2026-07-21
+- **Last updated:** 2026-07-25

@@ -1,10 +1,11 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import InputError from '@/Components/InputError';
 import PlatformNav from '@/Components/PlatformNav';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { useI18n } from '@/i18n';
 import { PageProps } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
-import { FormEvent } from 'react';
+import { FormEvent, useMemo } from 'react';
 
 type Def = {
     id: number;
@@ -21,8 +22,13 @@ export default function Index({
     status,
 }: PageProps<{ definitions: Def[]; status?: string }>) {
     const { enumLabel, t } = useI18n();
+    const bindable = useMemo(
+        () => definitions.filter((d) => !d.is_hard_constraint),
+        [definitions],
+    );
+
     const form = useForm({
-        rule_key: definitions[0]?.key ?? '',
+        rule_key: bindable[0]?.key ?? '',
         value: '',
     });
 
@@ -62,14 +68,18 @@ export default function Index({
                                 onChange={(e) =>
                                     form.setData('rule_key', e.target.value)
                                 }
+                                disabled={form.processing || bindable.length === 0}
                             >
-                                {definitions.map((d) => (
+                                {bindable.map((d) => (
                                     <option key={d.id} value={d.key}>
                                         {d.key}
-                                        {d.is_hard_constraint ? ` (${t('platform.hard')})` : ''}
                                     </option>
                                 ))}
                             </select>
+                            <InputError
+                                className="mt-1"
+                                message={form.errors.rule_key}
+                            />
                         </div>
                         <div>
                             <label className="block text-sm text-gray-600">
@@ -83,9 +93,16 @@ export default function Index({
                                 }
                                 placeholder='e.g. true, 14, ["a","b"]'
                                 required
+                                disabled={form.processing}
+                            />
+                            <InputError
+                                className="mt-1"
+                                message={form.errors.value}
                             />
                         </div>
-                        <PrimaryButton disabled={form.processing}>
+                        <PrimaryButton
+                            disabled={form.processing || bindable.length === 0}
+                        >
                             {t('platform.bindPlatformValue')}
                         </PrimaryButton>
                     </form>
@@ -105,6 +122,11 @@ export default function Index({
                                     <tr key={d.id}>
                                         <td className="px-4 py-3">
                                             {d.key}
+                                            {d.is_hard_constraint && (
+                                                <span className="ml-2 text-xs text-amber-700">
+                                                    ({t('platform.hard')})
+                                                </span>
+                                            )}
                                             <div className="text-xs text-gray-500">
                                                 {d.group}
                                             </div>

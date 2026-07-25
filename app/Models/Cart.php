@@ -43,8 +43,8 @@ class Cart extends Model
     public function toPayload(): array
     {
         $items = $this->relationLoaded('items')
-            ? $this->items
-            : $this->items()->with('product')->get();
+        ? $this->items
+        : $this->items()->with(['product', 'variant'])->get();
 
         $subtotal = $items->sum(fn (CartItem $item) => $item->unit_price * $item->quantity);
 

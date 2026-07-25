@@ -1,9 +1,10 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
-import { ProductDiscountDetails } from '@/Components/ProductDiscount';
+import EmptyState from '@/Components/App/EmptyState';
+import PageHeader from '@/Components/App/PageHeader';
+import StatusBadge from '@/Components/App/StatusBadge';
 import { ProductThumb } from '@/Components/ProductThumb';
+import PublicButton from '@/Components/Public/PublicButton';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { useI18n } from '@/i18n';
-import PrimaryButton from '@/Components/PrimaryButton';
-import { calcProductDiscount } from '@/lib/productMoney';
 import { PageProps } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 
@@ -19,6 +20,20 @@ type ProductItem = {
     primary_image_url?: string | null;
 };
 
+function statusTone(status: string): 'neutral' | 'success' | 'warning' | 'danger' {
+    switch (status) {
+        case 'published':
+            return 'success';
+        case 'draft':
+            return 'warning';
+        case 'hidden':
+        case 'archived':
+            return 'neutral';
+        default:
+            return 'neutral';
+    }
+}
+
 export default function Index({
     products,
     canCreate,
@@ -26,138 +41,117 @@ export default function Index({
     products: ProductItem[];
     canCreate: boolean;
 }>) {
-    const { formatCurrency, t } = useI18n();
+    const { enumLabel, formatCurrency, t } = useI18n();
+
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    {t('products.title')}
-                </h2>
+                <PageHeader
+                    title={t('products.title')}
+                    actions={
+                        canCreate ? (
+                            <PublicButton
+                                href={route('store.products.create')}
+                                className="min-h-10"
+                            >
+                                {t('common.createProduct')}
+                            </PublicButton>
+                        ) : undefined
+                    }
+                />
             }
         >
             <Head title={t('products.title')} />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                    {canCreate && (
-                        <Link href={route('store.products.create')}>
-                            <PrimaryButton type="button">
+            {products.length === 0 ? (
+                <EmptyState
+                    compact
+                    title={t('products.noProducts')}
+                    description={t('products.createFirstProduct')}
+                    action={
+                        canCreate ? (
+                            <PublicButton
+                                href={route('store.products.create')}
+                                className="min-h-10"
+                            >
                                 {t('common.createProduct')}
-                            </PrimaryButton>
-                        </Link>
-                    )}
+                            </PublicButton>
+                        ) : undefined
+                    }
+                />
+            ) : (
+                <div className="grid grid-cols-1 gap-2 md:grid-cols-2 xl:grid-cols-3">
+                    {products.map((product) => (
+                        <article
+                            key={product.id}
+                            className="flex items-center gap-3 rounded-public border border-public-border bg-public-elevated px-3 py-2.5"
+                        >
+                            <Link
+                                href={route('store.products.show', product.id)}
+                                className="shrink-0"
+                            >
+                                <ProductThumb
+                                    image={product.primary_image_url}
+                                    alt={product.name}
+                                    className="h-12 w-12 rounded-lg object-cover"
+                                />
+                            </Link>
 
-                    <div className="overflow-hidden bg-white shadow sm:rounded-lg">
-                        <table className="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead className="bg-gray-50">
-                                <tr>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('products.imagesTitle')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.name')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.type')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.price')}
-                                    </th>
-                                    <th className="px-4 py-3 text-left font-medium text-gray-500">
-                                        {t('common.status')}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-gray-100">
-                                {products.length === 0 ? (
-                                    <tr>
-                                        <td
-                                            colSpan={5}
-                                            className="px-4 py-6 text-gray-500"
-                                        >
-                                            {t('products.noProducts')}
-                                        </td>
-                                    </tr>
-                                ) : (
-                                    products.map((product) => {
-                                        const discount = calcProductDiscount(
+                            <div className="min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                    <Link
+                                        href={route(
+                                            'store.products.show',
+                                            product.id,
+                                        )}
+                                        className="truncate text-sm font-medium text-public-fg hover:text-public-primary"
+                                    >
+                                        {product.name}
+                                    </Link>
+                                    <StatusBadge tone={statusTone(product.status)}>
+                                        {enumLabel(product.status)}
+                                    </StatusBadge>
+                                </div>
+                                <p className="mt-0.5 truncate text-xs text-public-muted">
+                                    {enumLabel(product.product_type)}
+                                    <span className="mx-1.5 text-public-border">
+                                        ·
+                                    </span>
+                                    <span className="font-medium text-public-fg">
+                                        {formatCurrency(
                                             product.base_price,
-                                            product.compare_at_price,
-                                        );
+                                            product.currency,
+                                        )}
+                                    </span>
+                                </p>
+                            </div>
 
-                                        return (
-                                            <tr key={product.id}>
-                                                <td className="px-4 py-3">
-                                                    <ProductThumb
-                                                        image={
-                                                            product.primary_image_url
-                                                        }
-                                                        alt={product.name}
-                                                        className="h-12 w-12 rounded object-cover"
-                                                        discountPercent={
-                                                            discount?.percent
-                                                        }
-                                                    />
-                                                </td>
-                                                <td className="px-4 py-3">
-                                                    <Link
-                                                        href={route(
-                                                            'store.products.show',
-                                                            product.id,
-                                                        )}
-                                                        className="font-medium text-indigo-600 hover:underline"
-                                                    >
-                                                        {product.name}
-                                                    </Link>
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-600">
-                                                    {t(
-                                                        `enums.${product.product_type}`,
-                                                    ) ===
-                                                    `enums.${product.product_type}`
-                                                        ? product.product_type
-                                                        : t(
-                                                              `enums.${product.product_type}`,
-                                                          )}
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-600">
-                                                    {formatCurrency(
-                                                        product.base_price,
-                                                        product.currency,
-                                                    )}
-                                                    {discount && (
-                                                        <ProductDiscountDetails
-                                                            basePrice={
-                                                                product.base_price
-                                                            }
-                                                            compareAtPrice={
-                                                                product.compare_at_price
-                                                            }
-                                                            currency={
-                                                                product.currency
-                                                            }
-                                                        />
-                                                    )}
-                                                </td>
-                                                <td className="px-4 py-3 text-gray-600">
-                                                    {t(
-                                                        `enums.${product.status}`,
-                                                    ) ===
-                                                    `enums.${product.status}`
-                                                        ? product.status
-                                                        : t(
-                                                              `enums.${product.status}`,
-                                                          )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })
-                                )}
-                            </tbody>
-                        </table>
-                    </div>
+                            <div className="flex shrink-0 gap-1">
+                                <PublicButton
+                                    href={route(
+                                        'store.products.edit',
+                                        product.id,
+                                    )}
+                                    variant="ghost"
+                                    className="min-h-9 px-2.5 py-1.5 text-xs"
+                                >
+                                    {t('common.edit')}
+                                </PublicButton>
+                                <PublicButton
+                                    href={route(
+                                        'store.products.show',
+                                        product.id,
+                                    )}
+                                    variant="secondary"
+                                    className="min-h-9 px-2.5 py-1.5 text-xs"
+                                >
+                                    {t('common.details')}
+                                </PublicButton>
+                            </div>
+                        </article>
+                    ))}
                 </div>
-            </div>
+            )}
         </AuthenticatedLayout>
     );
 }

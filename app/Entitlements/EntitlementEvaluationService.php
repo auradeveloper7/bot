@@ -106,4 +106,31 @@ final class EntitlementEvaluationService
             return $due->count();
         });
     }
+
+    /**
+     * Expire due active entitlements across stores that have any past ends_at.
+     * Reuses syncExpiredForStore only — no alternate expire logic.
+     */
+    public function syncAllExpired(?Carbon $at = null): int
+    {
+        $at ??= now();
+
+        $storeIds = StoreEntitlement::query()
+            ->where('status', EntitlementStatus::Active)
+            ->whereNotNull('ends_at')
+            ->where('ends_at', '<=', $at)
+            ->distinct()
+            ->pluck('store_id');
+
+        $count = 0;
+        foreach ($storeIds as $storeId) {
+            $store = Store::query()->find($storeId);
+            if ($store === null) {
+                continue;
+            }
+            $count += $this->syncExpiredForStore($store, $at);
+        }
+
+        return $count;
+    }
 }

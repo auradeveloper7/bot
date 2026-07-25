@@ -81,6 +81,12 @@ final class TemplateAdminService
     {
         $this->authorizeManage($actor);
 
+        if ($template->status === TemplateStatus::Archived) {
+            throw ValidationException::withMessages([
+                'status' => 'Archived templates cannot be published.',
+            ]);
+        }
+
         // Hard rule: templates never unlock capabilities (assert still true).
         if ($this->rules->effectiveValue('template.cannot_unlock_capabilities') !== true) {
             throw new RuntimeException('Templates must not unlock capabilities.');
@@ -106,6 +112,13 @@ final class TemplateAdminService
     public function hide(User $actor, Template $template): Template
     {
         $this->authorizeManage($actor);
+
+        if ($template->status === TemplateStatus::Archived) {
+            throw ValidationException::withMessages([
+                'status' => 'Archived templates cannot be hidden.',
+            ]);
+        }
+
         $template->status = TemplateStatus::Hidden;
         $template->save();
 
@@ -115,6 +128,13 @@ final class TemplateAdminService
     public function archive(User $actor, Template $template): Template
     {
         $this->authorizeManage($actor);
+
+        if ($template->status === TemplateStatus::Archived) {
+            throw ValidationException::withMessages([
+                'status' => 'Template is already archived.',
+            ]);
+        }
+
         $template->status = TemplateStatus::Archived;
         $template->save();
 

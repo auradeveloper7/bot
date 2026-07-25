@@ -36,6 +36,8 @@ class PlatformTemplateController extends Controller
 
     public function publish(Request $request, Template $template): RedirectResponse
     {
+        PlatformAdminGate::assert($request->user());
+
         $this->templates->publish($request->user(), $template);
 
         return redirect()
@@ -45,10 +47,23 @@ class PlatformTemplateController extends Controller
 
     public function hide(Request $request, Template $template): RedirectResponse
     {
+        PlatformAdminGate::assert($request->user());
+
         $this->templates->hide($request->user(), $template);
 
         return redirect()
             ->route('platform.templates.index')
             ->with('status', 'Template hidden.');
+    }
+
+    public function archive(Request $request, Template $template): RedirectResponse
+    {
+        PlatformAdminGate::assert($request->user());
+
+        $this->templates->archive($request->user(), $template);
+
+        return redirect()
+            ->route('platform.templates.index')
+            ->with('status', 'Template archived.');
     }
 }

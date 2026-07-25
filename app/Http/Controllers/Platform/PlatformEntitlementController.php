@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Platform;
 
-use App\Enums\EntitlementType;
+use App\Entitlements\EntitlementEvaluationService;
 use App\Entitlements\StoreEntitlementService;
+use App\Enums\EntitlementType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Platform\PlatformEntitlementGiftRequest;
 use App\Models\Feature;
 use App\Models\Store;
 use App\Models\StoreEntitlement;
@@ -18,11 +20,14 @@ class PlatformEntitlementController extends Controller
 {
     public function __construct(
         private readonly StoreEntitlementService $entitlements,
+        private readonly EntitlementEvaluationService $evaluator,
     ) {}
 
     public function index(Request $request): Response
     {
         PlatformAdminGate::assert($request->user());
+
+        $this->evaluator->syncAllExpired();
 
         $items = StoreEntitlement::query()
             ->with(['feature', 'store'])
@@ -61,12 +66,12 @@ class PlatformEntitlementController extends Controller
         ]);
     }
 
-    public function gift(Request $request): RedirectResponse
+    public function gift(PlatformEntitlementGiftRequest $request): RedirectResponse
     {
         PlatformAdminGate::assert($request->user());
 
-        $store = Store::query()->findOrFail((int) $request->input('store_id'));
-        $feature = Feature::query()->findOrFail((int) $request->input('feature_id'));
+        $store = $request->store();
+        $feature = $request->feature();
 
         $this->entitlements->grant(
             actor: $request->user(),

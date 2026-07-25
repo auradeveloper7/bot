@@ -22,21 +22,35 @@ final class StoreLogoStorage
 
     public function store(Store $store, UploadedFile $file): string
     {
-        $this->assertValidImage($file);
+        return $this->storeNamed($store, $file, 'logo', 'logo');
+    }
+
+    public function storeBanner(Store $store, UploadedFile $file): string
+    {
+        return $this->storeNamed($store, $file, 'banner', 'banner');
+    }
+
+    /**
+     * @param  non-empty-string  $prefix
+     * @param  non-empty-string  $errorKey
+     */
+    public function storeNamed(Store $store, UploadedFile $file, string $prefix, string $errorKey): string
+    {
+        $this->assertValidImage($file, $errorKey);
 
         $directory = $this->directory($store);
         $extension = strtolower($file->guessExtension() ?: $file->getClientOriginalExtension() ?: 'jpg');
         if (! in_array($extension, ['jpg', 'jpeg', 'png', 'webp'], true)) {
             throw ValidationException::withMessages([
-                'logo' => 'Logo must be a JPEG, PNG, or WebP image.',
+                $errorKey => ucfirst($errorKey).' must be a JPEG, PNG, or WebP image.',
             ]);
         }
 
-        $filename = 'logo_'.bin2hex(random_bytes(8)).'.'.$extension;
+        $filename = $prefix.'_'.bin2hex(random_bytes(8)).'.'.$extension;
         $path = $file->storeAs($directory, $filename, self::DISK);
 
         if (! is_string($path) || $path === '' || ! $this->belongsToStore($store, $path)) {
-            throw new RuntimeException('Failed to store store logo.');
+            throw new RuntimeException('Failed to store store '.$errorKey.'.');
         }
 
         return $path;
@@ -80,31 +94,33 @@ final class StoreLogoStorage
         return 'stores/'.$store->id;
     }
 
-    private function assertValidImage(UploadedFile $file): void
+    private function assertValidImage(UploadedFile $file, string $errorKey = 'logo'): void
     {
+        $label = ucfirst($errorKey);
+
         if (! $file->isValid()) {
             throw ValidationException::withMessages([
-                'logo' => 'Logo upload failed.',
+                $errorKey => $label.' upload failed.',
             ]);
         }
 
         if ($file->getSize() > self::MAX_BYTES) {
             throw ValidationException::withMessages([
-                'logo' => 'Logo must be at most 2 MB.',
+                $errorKey => $label.' must be at most 2 MB.',
             ]);
         }
 
         $mime = $file->getMimeType();
         if (! is_string($mime) || ! in_array($mime, self::ALLOWED_MIMES, true)) {
             throw ValidationException::withMessages([
-                'logo' => 'Logo must be a JPEG, PNG, or WebP image.',
+                $errorKey => $label.' must be a JPEG, PNG, or WebP image.',
             ]);
         }
 
         $imageInfo = @getimagesize($file->getRealPath() ?: '');
         if ($imageInfo === false) {
             throw ValidationException::withMessages([
-                'logo' => 'Logo file is not a valid image.',
+                $errorKey => $label.' file is not a valid image.',
             ]);
         }
     }

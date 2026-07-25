@@ -8,6 +8,7 @@ use App\Identity\SellerStoreConstraint;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class IdentityFoundationTest extends TestCase
@@ -24,22 +25,26 @@ class IdentityFoundationTest extends TestCase
         );
     }
 
-    public function test_registration_assigns_customer_role(): void
+    public function test_registration_assigns_store_owner_role(): void
     {
         $response = $this->post('/register', [
-            'name' => 'Test User',
+            'first_name' => 'Test',
+            'last_name' => 'User',
+            'mobile' => '09121112233',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => '1',
         ]);
 
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('owner.onboarding', absolute: false));
 
         $user = User::where('email', 'test@example.com')->first();
         $this->assertNotNull($user);
-        $this->assertTrue($user->hasRole(Role::Customer));
-        $this->assertTrue($user->hasPermission(Permission::CustomerPurchase));
-        $this->assertFalse($user->hasPermission(Permission::StoreOwn));
+        $this->assertTrue($user->hasRole(Role::StoreOwner));
+        $this->assertTrue($user->hasPermission(Permission::StoreOwn));
+        $this->assertFalse($user->hasPermission(Permission::PlatformAccess));
+        $this->assertNull($user->ownedStore);
     }
 
     public function test_role_permission_matrix(): void
@@ -94,7 +99,7 @@ class IdentityFoundationTest extends TestCase
     public function test_role_middleware_allows_matching_role(): void
     {
         $routeName = 'identity.test.platform';
-        \Illuminate\Support\Facades\Route::middleware(['web', 'auth', 'role:platform_admin'])
+        Route::middleware(['web', 'auth', 'role:platform_admin'])
             ->get('/__identity-platform', fn () => response('ok'))
             ->name($routeName);
 

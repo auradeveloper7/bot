@@ -10,8 +10,10 @@ import { FormEventHandler, useRef, useState } from 'react';
 
 export default function DeleteUserForm({
     className = '',
+    hideHeader = false,
 }: {
     className?: string;
+    hideHeader?: boolean;
 }) {
     const { errorMessage, t } = useI18n();
     const [confirmingUserDeletion, setConfirmingUserDeletion] = useState(false);
@@ -46,44 +48,50 @@ export default function DeleteUserForm({
 
     const closeModal = () => {
         setConfirmingUserDeletion(false);
-
         clearErrors();
         reset();
     };
 
     return (
-        <section className={`space-y-6 ${className}`}>
-            <header>
-                <h2 className="text-lg font-medium text-gray-900">
-                    {t('profile.deleteTitle')}
-                </h2>
+        <section className={className}>
+            {!hideHeader && (
+                <header>
+                    <h2 className="text-lg font-medium text-public-fg">
+                        {t('profile.deleteTitle')}
+                    </h2>
+                    <p className="mt-1 text-sm text-public-muted">
+                        {t('profile.deleteText')}
+                    </p>
+                </header>
+            )}
 
-                <p className="mt-1 text-sm text-gray-600">
+            {hideHeader && (
+                <p className="text-sm text-public-muted">
                     {t('profile.deleteText')}
                 </p>
-            </header>
+            )}
 
-            <DangerButton onClick={confirmUserDeletion}>
+            <DangerButton
+                className={hideHeader ? 'mt-3' : 'mt-4'}
+                onClick={confirmUserDeletion}
+            >
                 {t('profile.deleteAccount')}
             </DangerButton>
 
             <Modal show={confirmingUserDeletion} onClose={closeModal}>
                 <form onSubmit={deleteUser} className="p-6">
-                    <h2 className="text-lg font-medium text-gray-900">
+                    <h2 className="text-lg font-medium text-public-fg">
                         {t('profile.deleteConfirmTitle')}
                     </h2>
-
-                    <p className="mt-1 text-sm text-gray-600">
+                    <p className="mt-1 text-sm text-public-muted">
                         {t('profile.deleteConfirmText')}
                     </p>
-
-                    <div className="mt-6">
+                    <div className="mt-4">
                         <InputLabel
                             htmlFor="password"
                             value={t('common.password')}
                             className="sr-only"
                         />
-
                         <TextInput
                             id="password"
                             type="password"
@@ -93,23 +101,20 @@ export default function DeleteUserForm({
                             onChange={(e) =>
                                 setData('password', e.target.value)
                             }
-                            className="mt-1 block w-3/4"
+                            className="mt-1 block w-full"
                             isFocused
                             placeholder={t('common.password')}
                         />
-
                         <InputError
                             message={errorMessage(errors.password)}
-                            className="mt-2"
+                            className="mt-1.5"
                         />
                     </div>
-
-                    <div className="mt-6 flex justify-end">
+                    <div className="mt-4 flex justify-end gap-3">
                         <SecondaryButton onClick={closeModal}>
                             {t('common.cancel')}
                         </SecondaryButton>
-
-                        <DangerButton className="ms-3" disabled={processing}>
+                        <DangerButton disabled={processing}>
                             {t('profile.deleteAccount')}
                         </DangerButton>
                     </div>

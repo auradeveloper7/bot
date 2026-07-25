@@ -2,9 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Commerce\CartService;
+use App\Models\Store;
+use App\Notifications\NotificationCenterService;
+use App\Storefront\StorefrontBootstrapService;
+use App\Storefront\StorefrontContextService;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
-use App\Notifications\NotificationCenterService;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -48,6 +52,34 @@ class HandleInertiaRequests extends Middleware
             'notifications' => [
                 'unread_count' => $unread,
             ],
+            'miniapp' => [
+                'local_preview' => (bool) $request->session()->get(
+                    StorefrontBootstrapService::SESSION_LOCAL_PREVIEW_KEY,
+                    false,
+                ),
+                'cart_item_count' => $this->miniAppCartItemCount($request),
+            ],
         ];
+    }
+
+    private function miniAppCartItemCount(Request $request): int
+    {
+        $store = $request->route('store');
+        if (! $store instanceof Store || $request->user() === null) {
+            return 0;
+        }
+
+        if ((int) $request->session()->get(StorefrontBootstrapService::SESSION_STORE_KEY) !== (int) $store->id) {
+            return 0;
+        }
+
+        try {
+            $ctx = app(StorefrontContextService::class)->requireContext($request, $store);
+            $summary = app(CartService::class)->summary($ctx['customer'], $store);
+
+            return (int) ($summary['item_count'] ?? 0);
+        } catch (\Throwable) {
+            return 0;
+        }
     }
 }

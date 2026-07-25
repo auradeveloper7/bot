@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Store;
 use App\Storefront\StorefrontBootstrapService;
 use App\Storefront\StorefrontContextService;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -32,7 +33,7 @@ class MiniAppSessionController extends Controller
                 $this->context->requireContext($request, $store);
 
                 return redirect()->route('miniapp.home', $store);
-            } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            } catch (AuthorizationException) {
                 // Fall through to boot UI.
             }
         }
@@ -55,6 +56,7 @@ class MiniAppSessionController extends Controller
 
         try {
             $this->bootstrap->open($store, $validated['init_data']);
+            $request->session()->forget(StorefrontBootstrapService::SESSION_LOCAL_PREVIEW_KEY);
         } catch (RuntimeException $e) {
             return redirect()
                 ->route('miniapp.boot', $store)

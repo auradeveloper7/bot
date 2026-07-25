@@ -14,7 +14,10 @@ use App\Enums\StoreStatus;
 use App\Enums\SubscriptionStatus;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
+use App\Models\Store;
 use App\Models\StoreEntitlement;
+use App\Models\SubscriptionPlan;
 use App\Models\User;
 use App\Payments\FakePaymentGateway;
 use App\Payments\PaymentGateway;
@@ -193,17 +196,19 @@ class PaymentFoundationTest extends TestCase
         $plan = $this->createPublishedPlan($admin, 'starter', ['digital_delivery']);
         $this->bindings->bindPlatform('subscription.plans_enabled', ['starter']);
         $pending = $this->subscriptions->selectPlan($owner, $plan);
+        $this->configurePlatformCardDestination();
 
         $payment = $this->payments->createForSubscription(
             $owner,
             $pending,
             PaymentMethod::CardToCard,
         );
+        $receipt = UploadedFile::fake()->create('sub-receipt.jpg', 40, 'image/jpeg');
         $this->payments->submitCardToCardEvidence($owner, $payment, [
             'payer_name' => 'Owner',
             'transfer_reference' => 'SUB-1',
             'transferred_at' => now()->toIso8601String(),
-        ]);
+        ], $receipt);
 
         $this->assertSame(SubscriptionStatus::Pending, $pending->fresh()->status);
         $this->assertSame(0, StoreEntitlement::query()->where('store_id', $store->id)->count());
@@ -313,7 +318,7 @@ class PaymentFoundationTest extends TestCase
             'payer_name' => 'A',
             'transfer_reference' => 'B',
             'transferred_at' => now()->toIso8601String(),
-        ]);
+        ], UploadedFile::fake()->create('slip.jpg', 20, 'image/jpeg'));
 
         try {
             $this->payments->handleGatewayCallback($customer, [
@@ -374,7 +379,7 @@ class PaymentFoundationTest extends TestCase
             'payer_name' => 'P',
             'transfer_reference' => 'R',
             'transferred_at' => now()->toIso8601String(),
-        ]);
+        ], UploadedFile::fake()->create('bad.jpg', 20, 'image/jpeg'));
 
         $failed = $this->payments->rejectManualPayment($admin, $payment->fresh(), 'Bad slip');
         $this->assertSame(PaymentStatus::Failed, $failed->status);
@@ -383,7 +388,7 @@ class PaymentFoundationTest extends TestCase
     }
 
     /**
-     * @return array{0:\App\Models\User,1:\App\Models\Store,2:Order,3:User}
+     * @return array{0:User,1:Store,2:Order,3:User}
      */
     private function seedOrder(int $unitPrice): array
     {
@@ -391,6 +396,7 @@ class PaymentFoundationTest extends TestCase
         $store = $this->stores->createForOwner($owner, 'Pay Store '.uniqid());
         $store->status = StoreStatus::Active;
         $store->save();
+        $this->configureStoreCardDestination($store);
         $this->shipping->upsertForStore($store, [
             'method' => 'free_shipping',
             'currency' => 'IRR',
@@ -405,7 +411,7 @@ class PaymentFoundationTest extends TestCase
         return [$owner, $store, $order, $customer];
     }
 
-    private function seedPublishedProduct(\App\Models\Store $store, int $price): \App\Models\Product
+    private function seedPublishedProduct(Store $store, int $price): Product
     {
         $owner = $store->owner;
         $product = $this->catalog->create($owner, [
@@ -425,7 +431,7 @@ class PaymentFoundationTest extends TestCase
     /**
      * @param  list<string>  $featureKeys
      */
-    private function createPublishedPlan(User $admin, string $slug, array $featureKeys): \App\Models\SubscriptionPlan
+    private function createPublishedPlan(User $admin, string $slug, array $featureKeys): SubscriptionPlan
     {
         $plan = $this->plans->create($admin, [
             'name' => ucfirst($slug),

@@ -3,11 +3,17 @@
 namespace App\Http\Controllers\MiniApp;
 
 use App\Enums\PaymentMethod;
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
+use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Store;
+use App\Models\User;
 use App\Payments\PaymentService;
+use App\Storefront\StorefrontBootstrapService;
 use App\Storefront\StorefrontContextService;
 use App\Storefront\StorefrontOrderService;
+use Database\Seeders\LocalQaSeeder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -38,6 +44,7 @@ class MiniAppPaymentController extends Controller
             'appearance' => $this->context->appearancePayload($store),
             'order' => $this->storefrontOrders->toSafeOrderPayload($order),
             'payment_methods' => $this->context->enabledPaymentMethods($store),
+            'card_to_card_unavailable_reason' => $this->context->cardToCardUnavailableReason($store),
         ]);
     }
 
@@ -89,7 +96,7 @@ class MiniAppPaymentController extends Controller
         return Inertia::render('MiniApp/PaymentStatus', [
             'store' => $this->context->storefrontPayload($store),
             'appearance' => $this->context->appearancePayload($store),
-            'payment' => $resolved->toPayload(),
+            'payment' => $this->paymentPagePayload($resolved),
             'can_submit_evidence' => $resolved->method === PaymentMethod::CardToCard
                 && in_array($resolved->status?->value, ['pending', 'awaiting_review'], true),
             'status' => session('status'),
@@ -110,10 +117,10 @@ class MiniAppPaymentController extends Controller
             'payer_name' => ['required', 'string', 'max:120'],
             'transfer_reference' => ['required', 'string', 'max:120'],
             'transferred_at' => ['required', 'date'],
-            'receipt' => ['nullable', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
+            'receipt' => ['required', 'file', 'max:5120', 'mimes:jpg,jpeg,png,webp,pdf'],
         ]);
 
-        $this->payments->submitCardToCardEvidence(
+        $updated = $this->payments->submitCardToCardEvidence(
             $ctx['customer'],
             $resolved,
             [
@@ -124,8 +131,56 @@ class MiniAppPaymentController extends Controller
             $request->file('receipt'),
         );
 
+        $flash = 'مدرک پرداخت ثبت شد.';
+
+        // Local QA preview only: complete the demo purchase flow without a separate admin review step.
+        if ($this->shouldAutoCompleteLocalPreviewPayment($request, $store)) {
+            $admin = User::query()
+                ->where('email', 'qa-platform@local.test')
+                ->where('role', Role::PlatformAdmin)
+                ->first();
+
+            if ($admin !== null) {
+                $updated = $this->payments->approveManualPayment($admin, $updated->fresh());
+                $flash = 'پرداخت با موفقیت انجام شد.';
+            }
+        }
+
         return redirect()
-            ->route('miniapp.payments.show', ['store' => $store, 'payment' => $resolved->public_reference])
-            ->with('status', 'Evidence submitted.');
+            ->route('miniapp.payments.show', [
+                'store' => $store,
+                'payment' => $updated->public_reference,
+            ])
+            ->with('status', $flash);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function paymentPagePayload(Payment $payment): array
+    {
+        $payment->loadMissing('payable');
+        $payload = $payment->toPayload();
+
+        $payable = $payment->payable;
+        if ($payable instanceof Order) {
+            $payload['order_number'] = $payable->order_number;
+            $payload['order_status'] = $payable->status?->value;
+        }
+
+        return $payload;
+    }
+
+    private function shouldAutoCompleteLocalPreviewPayment(Request $request, Store $store): bool
+    {
+        if (! app()->environment('local') || ! config('app.debug')) {
+            return false;
+        }
+
+        if ($store->slug !== LocalQaSeeder::QA_STORE_SLUG) {
+            return false;
+        }
+
+        return (bool) $request->session()->get(StorefrontBootstrapService::SESSION_LOCAL_PREVIEW_KEY);
     }
 }

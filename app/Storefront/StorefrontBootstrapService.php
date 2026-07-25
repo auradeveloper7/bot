@@ -25,6 +25,8 @@ final class StorefrontBootstrapService
 
     public const SESSION_TG_KEY = 'mini_app.telegram_user_id';
 
+    public const SESSION_LOCAL_PREVIEW_KEY = 'mini_app.local_preview';
+
     public function __construct(
         private readonly TelegramMiniAppSessionService $miniApp,
         private readonly TelegramCustomerIdentityService $identity,

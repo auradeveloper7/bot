@@ -2,8 +2,12 @@ import MiniAppStorefrontLayout, {
     StorefrontAppearance,
     StorefrontStore,
 } from '@/Layouts/MiniAppStorefrontLayout';
+import MiniAppEmptyState from '@/Components/MiniApp/MiniAppEmptyState';
+import MiniAppPageTitle from '@/Components/MiniApp/MiniAppPageTitle';
+import MiniAppSurface from '@/Components/MiniApp/MiniAppSurface';
+import { IconFile } from '@/Components/MiniApp/MiniAppIcons';
 import { useI18n } from '@/i18n';
-import { Head, Link } from '@inertiajs/react';
+import { Head } from '@inertiajs/react';
 
 type DownloadRow = {
     order_number: string;
@@ -15,6 +19,16 @@ type DownloadRow = {
         size_bytes: number;
     };
 };
+
+function formatBytes(bytes: number): string {
+    if (bytes < 1024) {
+        return `${bytes} B`;
+    }
+    if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    }
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
 
 export default function Downloads({
     store,
@@ -28,55 +42,58 @@ export default function Downloads({
     entitlement_active: boolean;
 }) {
     const { t } = useI18n();
+
     return (
         <MiniAppStorefrontLayout store={store} appearance={appearance}>
             <Head title={`${t('miniapp.downloads')} · ${store.name}`} />
-            <h2 className="mb-3 text-lg font-semibold">{t('miniapp.myDownloads')}</h2>
+            <MiniAppPageTitle title={t('miniapp.myDownloads')} />
+
             {!entitlement_active && (
-                <p className="mb-3 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                <p className="mb-4 rounded-xl border border-amber-300/50 bg-amber-50 px-3 py-2.5 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-300">
                     {t('miniapp.deliveryUnavailable')}
                 </p>
             )}
+
             {downloads.length === 0 ? (
-                <div className="rounded-lg border border-dashed p-6 text-center text-sm opacity-70">
-                    {t('miniapp.noDownloads')}
-                    <div className="mt-3">
-                        <Link
-                            href={route('miniapp.orders.index', store.slug)}
-                            className="underline"
-                            style={{ color: appearance.theme.primary_color }}
-                        >
-                            {t('miniapp.viewOrders')}
-                        </Link>
-                    </div>
-                </div>
+                <MiniAppEmptyState
+                    title={t('miniapp.noDownloads')}
+                    actionLabel={t('miniapp.viewOrders')}
+                    actionHref={route('miniapp.orders.index', store.slug)}
+                />
             ) : (
                 <ul className="space-y-3">
                     {downloads.map((row) => (
-                        <li
-                            key={`${row.order_number}-${row.file.id}`}
-                            className="rounded border bg-white/70 p-3 text-sm"
-                        >
-                            <div className="font-medium">
-                                {row.file.original_name}
-                            </div>
-                            <div className="mt-1 opacity-70">
-                                {row.product_name} · {t('orders.orderTitle')} {row.order_number}
-                            </div>
-                            <a
-                                href={route('miniapp.downloads.file', [
-                                    store.slug,
-                                    row.order_number,
-                                    row.file.id,
-                                ])}
-                                className="mt-2 inline-block rounded px-3 py-1.5 text-white"
-                                style={{
-                                    backgroundColor:
-                                        appearance.theme.primary_color,
-                                }}
-                            >
-                                {t('common.download')}
-                            </a>
+                        <li key={`${row.order_number}-${row.file.id}`}>
+                            <MiniAppSurface className="flex gap-3">
+                                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-public-overlay text-public-muted">
+                                    <IconFile />
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                    <p className="truncate text-sm font-semibold text-public-fg">
+                                        {row.file.original_name}
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-public-muted">
+                                        {row.product_name}
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-public-muted">
+                                        {t('orders.orderTitle')} {row.order_number} ·{' '}
+                                        {formatBytes(row.file.size_bytes)}
+                                    </p>
+                                    <a
+                                        href={route('miniapp.downloads.file', [
+                                            store.slug,
+                                            row.order_number,
+                                            row.file.id,
+                                        ])}
+                                        className="mt-3 inline-flex min-h-10 items-center justify-center rounded-xl px-4 text-xs font-semibold text-white shadow-public-sm transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-public-ring"
+                                        style={{
+                                            backgroundColor: appearance.theme.primary_color,
+                                        }}
+                                    >
+                                        {t('common.download')}
+                                    </a>
+                                </div>
+                            </MiniAppSurface>
                         </li>
                     ))}
                 </ul>

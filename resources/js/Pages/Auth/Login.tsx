@@ -1,14 +1,45 @@
 import Checkbox from '@/Components/Checkbox';
 import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
+import PublicButton from '@/Components/Public/PublicButton';
+import AuthLayout from '@/Layouts/AuthLayout';
 import { useI18n } from '@/i18n';
-import GuestLayout from '@/Layouts/GuestLayout';
 import { Head, Link, useForm } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-export default function Login({
+export default function Login(props: {
+    status?: string;
+    canResetPassword: boolean;
+}) {
+    return (
+        <AuthLayout
+            heroTitleKey="public.auth.loginHeroTitle"
+            heroSubtitleKey="public.auth.loginHeroSubtitle"
+            formTitleKey="public.auth.loginFormTitle"
+            formSubtitleKey="public.auth.loginFormSubtitle"
+            footer={<LoginFooter />}
+        >
+            <LoginForm {...props} />
+        </AuthLayout>
+    );
+}
+
+function LoginFooter() {
+    const { t } = useI18n();
+
+    return (
+        <p className="text-center text-sm text-public-muted">
+            {t('public.auth.noAccount')}{' '}
+            <Link
+                href={route('register')}
+                className="font-semibold text-public-primary hover:text-public-primary-hover"
+            >
+                {t('landing.nav.startFree')}
+            </Link>
+        </p>
+    );
+}
+
+function LoginForm({
     status,
     canResetPassword,
 }: {
@@ -31,82 +62,89 @@ export default function Login({
     };
 
     return (
-        <GuestLayout>
+        <>
             <Head title={t('auth.login')} />
 
             {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
+                <div className="mb-4 rounded-xl bg-public-success-soft px-3 py-2 text-sm font-medium text-public-success">
                     {status}
                 </div>
             )}
 
-            <form onSubmit={submit}>
+            <form onSubmit={submit} className="space-y-5">
                 <div>
-                    <InputLabel htmlFor="email" value={t('common.email')} />
-
-                    <TextInput
+                    <label htmlFor="email" className="public-label">
+                        {t('common.email')}
+                    </label>
+                    <input
                         id="email"
                         type="email"
                         name="email"
                         value={data.email}
-                        className="mt-1 block w-full"
+                        className="public-input mt-1.5"
                         autoComplete="username"
-                        isFocused={true}
+                        autoFocus
                         onChange={(e) => setData('email', e.target.value)}
                     />
-
-                    <InputError message={errorMessage(errors.email)} className="mt-2" />
+                    <InputError
+                        message={errorMessage(errors.email)}
+                        className="mt-2"
+                    />
                 </div>
 
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value={t('common.password')} />
-
-                    <TextInput
+                <div>
+                    <div className="flex items-center justify-between gap-3">
+                        <label htmlFor="password" className="public-label">
+                            {t('common.password')}
+                        </label>
+                        {canResetPassword && (
+                            <Link
+                                href={route('password.request')}
+                                className="text-xs font-medium text-public-primary hover:text-public-primary-hover"
+                            >
+                                {t('auth.forgotPassword')}
+                            </Link>
+                        )}
+                    </div>
+                    <input
                         id="password"
                         type="password"
                         name="password"
                         value={data.password}
-                        className="mt-1 block w-full"
+                        className="public-input mt-1.5"
                         autoComplete="current-password"
                         onChange={(e) => setData('password', e.target.value)}
                     />
-
-                    <InputError message={errorMessage(errors.password)} className="mt-2" />
+                    <InputError
+                        message={errorMessage(errors.password)}
+                        className="mt-2"
+                    />
                 </div>
 
-                <div className="mt-4 block">
-                    <label className="flex items-center">
-                        <Checkbox
-                            name="remember"
-                            checked={data.remember}
-                            onChange={(e) =>
-                                setData(
-                                    'remember',
-                                    (e.target.checked || false) as false,
-                                )
-                            }
-                        />
-                        <span className="ms-2 text-sm text-gray-600">
-                            {t('auth.rememberMe')}
-                        </span>
-                    </label>
-                </div>
+                <label className="flex items-center gap-2">
+                    <Checkbox
+                        name="remember"
+                        checked={data.remember}
+                        onChange={(e) =>
+                            setData(
+                                'remember',
+                                (e.target.checked || false) as false,
+                            )
+                        }
+                    />
+                    <span className="text-sm text-public-muted">
+                        {t('auth.rememberMe')}
+                    </span>
+                </label>
 
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
-                        >
-                            {t('auth.forgotPassword')}
-                        </Link>
-                    )}
-
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        {t('auth.login')}
-                    </PrimaryButton>
-                </div>
+                <PublicButton
+                    type="submit"
+                    className="w-full"
+                    disabled={processing}
+                >
+                    {t('auth.login')}
+                </PublicButton>
             </form>
-        </GuestLayout>
+        </>
     );
 }

@@ -6,6 +6,16 @@ use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
 
+/**
+ * Default Laravel seeder — NOT for production.
+ *
+ * Production bootstrap (idempotent, secrets via options/env):
+ *   php artisan aura:bootstrap-production
+ *
+ * Local QA dataset (fake credentials only):
+ *   php artisan aura:setup-local
+ *   php artisan db:seed --class=LocalQaSeeder
+ */
 class DatabaseSeeder extends Seeder
 {
     use WithoutModelEvents;
@@ -15,8 +25,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
+        // Kept for legacy local `db:seed` compatibility; never use in production.
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',

@@ -14,7 +14,7 @@ Only decisions recorded here (or elsewhere under `.project-brain/`) are official
 | D-008 | 2026-07-20 | Shop customer payments (M09) are separate from platform SaaS billing (M12); templates (M10) never grant capabilities | Accepted |
 | D-009 | 2026-07-20 | Implementation roadmap is TASK-003…TASK-024 per `ARCHITECTURE.md` §8; concrete stack deferred to TASK-003 | Accepted |
 | D-010 | 2026-07-20 | Aura V1 stack: Laravel 12, React, TypeScript, Inertia.js, Tailwind CSS, Vite; PostgreSQL + Redis as target runtime; auth via Laravel Breeze (React+TS) | Accepted |
-| D-011 | 2026-07-20 | Public `GET /health` returns safe JSON `{status, service}` only — no secrets or env dumps | Accepted |
+| D-011 | 2026-07-25 | Public `GET /health` returns safe JSON `{status, service, checks:{app,database,redis}}` only — values are ok/error/skipped; HTTP 503 when status≠ok; no secrets, hosts, or env dumps | Accepted |
 | D-012 | 2026-07-20 | Official runtime requirement is PHP 8.3+; `composer.json` enforces `"php": "^8.3"` | Accepted |
 | D-013 | 2026-07-20 | Windows CLI uses side-by-side PHP at `C:\php83` (8.3.32 NTS); XAMPP `C:\xampp\php` kept for Apache; User PATH prefers `C:\php83` | Accepted |
 | D-014 | 2026-07-20 | Intended project directory is `C:\xampp\htdocs\aura` (rename from `bot`); physical rename may require closing IDE locks | Accepted |
@@ -90,3 +90,19 @@ Only decisions recorded here (or elsewhere under `.project-brain/`) are official
 | D-083 | 2026-07-20 | V1 notification triggers: new order (owner+admins), payment outcomes (payer or owner by purpose), subscription/trial lifecycle (owner), referral rewarded (referrer+referred), digital paid (customer informational) | Accepted |
 | D-084 | 2026-07-20 | Customer digital delivery via DigitalDeliveryService only: paid order ownership + digital line item + active digital_delivery entitlement; stream download; uniform 404 deny; no public/signed URLs | Accepted |
 | D-085 | 2026-07-20 | Mini App shared renderer keeps one layout; nav includes home/products/cart/orders/downloads/alerts; order payloads expose timeline/payment/shipping/digital eligibility without internal IDs | Accepted |
+| D-086 | 2026-07-25 | Variable products use normalized Option → OptionValue → Variant (not flat option1/2/3 columns) | Accepted |
+| D-087 | 2026-07-25 | Variant is the purchasable unit for `product_structure = variable`; simple products remain purchasable by `product_id` only (`variant_id = null`) | Accepted |
+| D-088 | 2026-07-25 | Parent product keeps lifecycle, media gallery, digital files, category, type, `requires_shipping`; variants do not duplicate those | Accepted |
+| D-089 | 2026-07-25 | SKU: simple → `products.sku`; variable → SKUs on variants only and parent `products.sku` must be null; store-scoped uniqueness spans products and variants (service-enforced) | Accepted |
+| D-090 | 2026-07-25 | Variant has required `price` + optional `compare_at_price` (integer minor units, parent currency); parent `base_price` for variable is display “from” only — cart/checkout never use parent price for variable lines | Accepted |
+| D-091 | 2026-07-25 | For variable products, `stock_mode` + `stock_quantity` live on variant; parent stock ignored when structure is variable; simple stock stays on product; modes finite/unlimited/manual | Accepted |
+| D-092 | 2026-07-25 | V1 images stay product-level only; no variant-owned images in Phase 10 | Accepted |
+| D-093 | 2026-07-25 | Weight out of V1 / Phase 10 — shipping is not weight-based (D-073); no weight columns | Accepted |
+| D-094 | 2026-07-25 | Barcode out of V1 / Phase 10; no barcode columns | Accepted |
+| D-095 | 2026-07-25 | Product keeps `ProductStatus`; variant uses `VariantStatus` active\|disabled; storefront sells only published product + active variant (stock rules apply) | Accepted |
+| D-096 | 2026-07-25 | Variable product may publish only if ≥1 active variant exists | Accepted |
+| D-097 | 2026-07-25 | Cart identity: simple → `(cart_id, product_id)` with `variant_id` null; variable → `(cart_id, variant_id)` with non-null `variant_id` (product_id denormalized) — cart schema deferred to later phase | Accepted |
+| D-098 | 2026-07-25 | Order snapshot: keep product fields; add nullable `variant_id`, `variant_sku`, `variant_options` JSON `[{name,value},…]` — order schema deferred to later phase | Accepted |
+| D-099 | 2026-07-25 | Enforce M16 `product.max_variants_per_product`; V1 hard service cap max 3 options per product | Accepted |
+| D-100 | 2026-07-25 | Digital files remain product-scoped (shared across all variants of that product) | Accepted |
+| D-101 | 2026-07-25 | All variant writes via trusted catalog/variant services only; no client `store_id`; every variant-domain row is store-scoped | Accepted |

@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Billing\StoreSubscriptionService;
 use App\Enums\PaymentMethod;
 use App\Models\Payment;
-use App\Models\StoreSubscription;
+use App\Models\PlatformCardToCardSetting;
+use App\Payments\CardToCardDestination;
+use App\Payments\PaymentGateway;
 use App\Payments\PaymentService;
+use App\Payments\UnavailablePaymentGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -17,6 +20,7 @@ class StoreSubscriptionPaymentController extends Controller
     public function __construct(
         private readonly StoreSubscriptionService $subscriptions,
         private readonly PaymentService $payments,
+        private readonly PaymentGateway $gateway,
     ) {}
 
     public function create(Request $request): Response
@@ -28,6 +32,15 @@ class StoreSubscriptionPaymentController extends Controller
         $this->authorize('paySubscription', [Payment::class, $subscription]);
 
         $subscription->loadMissing('plan');
+        $methods = [];
+        $platformDestination = CardToCardDestination::fromPlatform(PlatformCardToCardSetting::current());
+        if ($platformDestination !== null) {
+            $methods[] = PaymentMethod::CardToCard->value;
+        }
+        // V1 production uses UnavailablePaymentGateway — do not offer online as selectable.
+        if (! ($this->gateway instanceof UnavailablePaymentGateway)) {
+            $methods[] = PaymentMethod::OnlineGateway->value;
+        }
 
         return Inertia::render('Billing/SubscriptionPayment', [
             'subscription' => $subscription->toPayload(),
@@ -39,10 +52,11 @@ class StoreSubscriptionPaymentController extends Controller
                 'currency' => $subscription->plan?->currency,
                 'store_id' => $subscription->store_id,
             ],
-            'methods' => [
-                PaymentMethod::CardToCard->value,
-                PaymentMethod::OnlineGateway->value,
-            ],
+            'methods' => $methods,
+            'destination' => CardToCardDestination::toPublicPayload($platformDestination),
+            'card_to_card_unavailable_reason' => $platformDestination === null
+                ? 'card_destination_missing'
+                : null,
             'status' => session('status'),
         ]);
     }

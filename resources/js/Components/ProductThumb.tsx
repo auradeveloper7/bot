@@ -14,7 +14,7 @@ export function ProductImagePlaceholder({
 
     return (
         <div
-            className={`flex items-center justify-center bg-gray-100 text-center text-xs text-gray-400 ${className}`}
+            className={`flex items-center justify-center bg-public-overlay text-center text-xs text-public-muted ${className}`}
             role="img"
             aria-label={t('products.noImage')}
         >
@@ -47,7 +47,7 @@ export function ProductThumb({
         discountPercent > 0;
 
     return (
-        <div className="relative inline-block max-w-full">
+        <div className="relative block w-full max-w-full">
             {url ? (
                 <img
                     src={url}

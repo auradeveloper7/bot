@@ -19,12 +19,19 @@ class MiniAppHomeController extends Controller
 
     public function __invoke(Request $request, Store $store): Response
     {
-        $this->context->requireContext($request, $store);
+        $ctx = $this->context->requireContext($request, $store);
+        $customer = $ctx['customer'];
 
         return Inertia::render('MiniApp/Home', [
             'store' => $this->context->storefrontPayload($store),
             'appearance' => $this->context->appearancePayload($store),
             'featured' => $this->catalog->listPublished($store)->take(6)->values(),
+            'categories' => $this->catalog->listCategories($store)->values(),
+            'account' => [
+                'name' => $customer->name,
+                'mobile' => $customer->mobile,
+                'photo_url' => null,
+            ],
         ]);
     }
 }

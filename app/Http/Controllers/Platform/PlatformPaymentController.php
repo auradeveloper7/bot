@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Platform\PlatformPaymentRejectRequest;
 use App\Models\Payment;
 use App\Payments\PaymentService;
 use Illuminate\Http\RedirectResponse;
@@ -29,6 +30,7 @@ class PlatformPaymentController extends Controller
                 'amount_minor' => $payment->amount_minor,
                 'currency' => $payment->currency,
                 'store_name' => $payment->store?->name,
+                'status' => $payment->status?->value,
                 'payer_name' => is_array($payment->evidence_meta)
                     ? ($payment->evidence_meta['payer_name'] ?? null)
                     : null,
@@ -66,19 +68,15 @@ class PlatformPaymentController extends Controller
             ->with('status', 'Payment approved.');
     }
 
-    public function reject(Request $request, Payment $payment): RedirectResponse
+    public function reject(PlatformPaymentRejectRequest $request, Payment $payment): RedirectResponse
     {
         $resolved = $this->payments->findForPlatformReview($request->user(), $payment->id);
         $this->authorize('review', $resolved);
 
-        $validated = $request->validate([
-            'reason' => ['nullable', 'string', 'max:255'],
-        ]);
-
         $this->payments->rejectManualPayment(
             $request->user(),
             $resolved,
-            $validated['reason'] ?? null,
+            $request->validated('reason'),
         );
 
         return redirect()

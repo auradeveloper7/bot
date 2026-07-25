@@ -1,3 +1,6 @@
+import CardDestinationPanel, {
+    CardDestination,
+} from '@/Components/Payments/CardDestinationPanel';
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
@@ -13,6 +16,7 @@ type PaymentPayload = {
     currency: string;
     failure_reason: string | null;
     has_receipt: boolean;
+    destination?: CardDestination | null;
     evidence_meta: {
         payer_name?: string;
         transfer_reference?: string;
@@ -94,6 +98,14 @@ export default function Show({
                         </dl>
                     </div>
 
+                    {payment.destination && payment.method === 'card_to_card' && (
+                        <CardDestinationPanel
+                            destination={payment.destination}
+                            amountMinor={payment.amount_minor}
+                            currency={payment.currency}
+                        />
+                    )}
+
                     {can_submit_evidence && (
                         <div className="bg-white p-6 shadow sm:rounded-lg">
                             <h3 className="mb-4 text-lg font-medium">
@@ -114,6 +126,7 @@ export default function Show({
                                                 e.target.value,
                                             )
                                         }
+                                        required
                                     />
                                 </div>
                                 <div>
@@ -130,6 +143,7 @@ export default function Show({
                                                 e.target.value,
                                             )
                                         }
+                                        required
                                     />
                                 </div>
                                 <div>
@@ -146,15 +160,18 @@ export default function Show({
                                                 e.target.value,
                                             )
                                         }
+                                        required
                                     />
                                 </div>
                                 <div>
                                     <label className="block text-sm font-medium text-gray-700">
-                                        Receipt (optional)
+                                        Receipt (required)
                                     </label>
                                     <input
                                         type="file"
+                                        accept="image/jpeg,image/png,image/webp,application/pdf"
                                         className="mt-1 block w-full text-sm"
+                                        required
                                         onChange={(e) =>
                                             form.setData(
                                                 'receipt',
@@ -162,6 +179,11 @@ export default function Show({
                                             )
                                         }
                                     />
+                                    {form.errors.receipt && (
+                                        <p className="mt-1 text-sm text-red-600">
+                                            {form.errors.receipt}
+                                        </p>
+                                    )}
                                 </div>
                                 <button
                                     type="submit"

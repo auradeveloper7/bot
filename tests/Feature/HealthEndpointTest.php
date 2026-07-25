@@ -12,9 +12,14 @@ class HealthEndpointTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertExactJson([
-                'status' => 'ok',
-                'service' => 'aura',
+            ->assertJsonPath('status', 'ok')
+            ->assertJsonPath('service', 'aura')
+            ->assertJsonPath('checks.app', 'ok')
+            ->assertJsonPath('checks.database', 'ok')
+            ->assertJsonStructure([
+                'status',
+                'service',
+                'checks' => ['app', 'database', 'redis'],
             ]);
     }
 }

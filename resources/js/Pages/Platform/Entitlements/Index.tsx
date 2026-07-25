@@ -1,4 +1,5 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import InputError from '@/Components/InputError';
 import PlatformNav from '@/Components/PlatformNav';
 import PrimaryButton from '@/Components/PrimaryButton';
 import { useI18n } from '@/i18n';
@@ -33,6 +34,9 @@ export default function Index({
 
     const submit = (e: FormEvent) => {
         e.preventDefault();
+        if (form.processing) {
+            return;
+        }
         form.post(route('platform.entitlements.gift'));
     };
 
@@ -67,6 +71,7 @@ export default function Index({
                                 onChange={(e) =>
                                     form.setData('store_id', e.target.value)
                                 }
+                                disabled={form.processing}
                             >
                                 {stores.map((s) => (
                                     <option key={s.id} value={s.id}>
@@ -74,6 +79,10 @@ export default function Index({
                                     </option>
                                 ))}
                             </select>
+                            <InputError
+                                className="mt-1"
+                                message={form.errors.store_id}
+                            />
                         </div>
                         <div>
                             <label className="block text-sm text-gray-600">
@@ -85,6 +94,7 @@ export default function Index({
                                 onChange={(e) =>
                                     form.setData('feature_id', e.target.value)
                                 }
+                                disabled={form.processing}
                             >
                                 {features.map((f) => (
                                     <option key={f.id} value={f.id}>
@@ -92,6 +102,10 @@ export default function Index({
                                     </option>
                                 ))}
                             </select>
+                            <InputError
+                                className="mt-1"
+                                message={form.errors.feature_id}
+                            />
                         </div>
                         <PrimaryButton disabled={form.processing}>
                             {t('platform.giftEntitlement')}

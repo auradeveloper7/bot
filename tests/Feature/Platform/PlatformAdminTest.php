@@ -21,6 +21,7 @@ use App\Rules\RuleBindingService;
 use App\Tenancy\StoreProvisioningService;
 use Database\Seeders\DemoFeatureSeeder;
 use Database\Seeders\RuleCatalogSeeder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -104,6 +105,17 @@ class PlatformAdminTest extends TestCase
         $this->assertSame(1, $counts['total_products']);
         $this->assertSame(0, $counts['total_orders']);
         $this->assertSame(1, $counts['total_customers']);
+        $this->assertArrayHasKey('active_templates', $counts);
+        $this->assertArrayHasKey('active_features', $counts);
+        $this->assertIsInt($counts['active_templates']);
+        $this->assertIsInt($counts['active_features']);
+
+        $recent = $this->overview->recentStores($platform);
+        $this->assertCount(2, $recent);
+        $this->assertSame($suspended->id, $recent[0]['id']);
+        $this->assertSame($active->id, $recent[1]['id']);
+        $this->assertArrayHasKey('owner_email', $recent[0]);
+        $this->assertArrayHasKey('created_at', $recent[0]);
 
         $this->actingAs($platform)
             ->get(route('platform.overview'))
@@ -114,7 +126,36 @@ class PlatformAdminTest extends TestCase
                 ->where('counts.active_stores', 1)
                 ->where('counts.suspended_stores', 1)
                 ->where('counts.total_products', 1)
-                ->where('counts.total_customers', 1));
+                ->where('counts.total_customers', 1)
+                ->where('counts.active_templates', $counts['active_templates'])
+                ->where('counts.active_features', $counts['active_features'])
+                ->has('recent_stores', 2)
+                ->where('recent_stores.0.id', $suspended->id)
+                ->where('recent_stores.1.id', $active->id)
+                ->missing('recent_activity'));
+    }
+
+    public function test_overview_recent_stores_empty_when_no_stores(): void
+    {
+        $platform = User::factory()->platformAdmin()->create();
+
+        $this->assertSame([], $this->overview->recentStores($platform));
+
+        $this->actingAs($platform)
+            ->get(route('platform.overview'))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('Platform/Overview')
+                ->where('counts.total_stores', 0)
+                ->has('recent_stores', 0));
+    }
+
+    public function test_non_admins_cannot_read_overview_service(): void
+    {
+        $owner = User::factory()->storeOwner()->create();
+
+        $this->expectException(AuthorizationException::class);
+        $this->overview->counts($owner);
     }
 
     public function test_platform_admin_can_update_store_status(): void

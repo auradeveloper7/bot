@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentPurpose;
 use App\Enums\PaymentStatus;
+use App\Payments\CardToCardDestination;
 use Database\Factories\PaymentFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -32,6 +33,7 @@ class Payment extends Model
         'currency',
         'idempotency_key',
         'evidence_meta',
+        'destination_snapshot',
         'receipt_path',
         'gateway_provider',
         'gateway_reference',
@@ -57,6 +59,7 @@ class Payment extends Model
             'status' => PaymentStatus::class,
             'amount_minor' => 'integer',
             'evidence_meta' => 'array',
+            'destination_snapshot' => 'array',
             'awaiting_review_at' => 'datetime',
             'processing_at' => 'datetime',
             'reviewed_at' => 'datetime',
@@ -99,6 +102,8 @@ class Payment extends Model
             unset($evidence['receipt_original_name'], $evidence['receipt_mime']);
         }
 
+        $destination = is_array($this->destination_snapshot) ? $this->destination_snapshot : null;
+
         return [
             'id' => $this->id,
             'public_reference' => $this->public_reference,
@@ -112,6 +117,7 @@ class Payment extends Model
             'amount_minor' => $this->amount_minor,
             'currency' => $this->currency,
             'evidence_meta' => $evidence,
+            'destination' => CardToCardDestination::toPublicPayload($destination),
             'has_receipt' => $this->receipt_path !== null && $this->receipt_path !== '',
             'gateway_provider' => $this->gateway_provider,
             'gateway_reference' => $this->gateway_reference,

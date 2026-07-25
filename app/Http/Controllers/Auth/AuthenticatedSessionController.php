@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\Role;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\LoginRequest;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -33,7 +35,23 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('dashboard', absolute: false));
+        return redirect()->intended($this->defaultHome($request->user()));
+    }
+
+    /**
+     * Default post-login destination when no intended URL is stored.
+     */
+    private function defaultHome(?User $user): string
+    {
+        if (
+            $user !== null
+            && $user->hasRole(Role::StoreOwner)
+            && $user->ownedStore === null
+        ) {
+            return route('owner.onboarding', absolute: false);
+        }
+
+        return route('dashboard', absolute: false);
     }
 
     /**
@@ -47,6 +65,6 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        return redirect()->route('login');
     }
 }

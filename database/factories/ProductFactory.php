@@ -46,4 +46,20 @@ class ProductFactory extends Factory
             'published_at' => null,
         ];
     }
+
+    public function variable(): static
+    {
+        return $this->state(fn () => [
+            'product_structure' => ProductStructure::Variable,
+            'sku' => null,
+        ]);
+    }
+
+    public function published(): static
+    {
+        return $this->state(fn () => [
+            'status' => ProductStatus::Published,
+            'published_at' => now(),
+        ]);
+    }
 }

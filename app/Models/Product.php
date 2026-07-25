@@ -90,9 +90,24 @@ class Product extends Model
         return $this->hasMany(OrderItem::class);
     }
 
+    public function options(): HasMany
+    {
+        return $this->hasMany(ProductOption::class)->orderBy('sort_order')->orderBy('id');
+    }
+
+    public function variants(): HasMany
+    {
+        return $this->hasMany(ProductVariant::class)->orderBy('sort_order')->orderBy('id');
+    }
+
     public function isArchived(): bool
     {
         return $this->status === ProductStatus::Archived;
+    }
+
+    public function isVariable(): bool
+    {
+        return $this->product_structure === ProductStructure::Variable;
     }
 
     /**

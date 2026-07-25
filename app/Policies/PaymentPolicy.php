@@ -71,7 +71,8 @@ class PaymentPolicy
 
     public function review(User $user, Payment $payment): bool
     {
-        return false;
+        // Store owners/admins may review card-to-card payments for their own store.
+        return $this->viewStorePayment($user, $payment);
     }
 
     public function reviewAny(User $user, mixed $_ = null): bool

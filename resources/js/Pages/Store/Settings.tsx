@@ -1,13 +1,16 @@
-import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
+import PageHeader from '@/Components/App/PageHeader';
+import SettingsList, { SettingsGroup } from '@/Components/App/SettingsList';
 import InputError from '@/Components/InputError';
 import InputLabel from '@/Components/InputLabel';
 import PrimaryButton from '@/Components/PrimaryButton';
 import TextInput from '@/Components/TextInput';
 import { useI18n } from '@/i18n';
+import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { PageProps } from '@/types';
 import { Head, useForm } from '@inertiajs/react';
 import {
     FormEventHandler,
+    ReactNode,
     useEffect,
     useMemo,
     useRef,
@@ -49,6 +52,10 @@ function contrastText(hex: string): string {
     const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
 
     return luminance > 0.6 ? '#111827' : '#ffffff';
+}
+
+function FieldBlock({ children }: { children: ReactNode }) {
+    return <div className="px-4 py-3">{children}</div>;
 }
 
 export default function Settings({
@@ -101,9 +108,7 @@ export default function Settings({
     }, [data.slug, store.slug, store.store_path]);
 
     const previewLogo =
-        data.remove_logo
-            ? null
-            : logoPreview || store.logo_url;
+        data.remove_logo ? null : logoPreview || store.logo_url;
 
     const buttonText = contrastText(data.primary_color || '#0F766E');
 
@@ -152,522 +157,510 @@ export default function Settings({
     return (
         <AuthenticatedLayout
             header={
-                <h2 className="text-xl font-semibold leading-tight text-gray-800">
-                    {t('store.myStoreTitle')}
-                </h2>
+                <PageHeader
+                    title={t('store.myStoreTitle')}
+                    subtitle={t('store.myStoreIntro')}
+                />
             }
         >
             <Head title={t('store.myStoreTitle')} />
 
-            <div className="py-12">
-                <div className="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-                        <div className="bg-white p-4 shadow sm:rounded-lg sm:p-8">
-                            <section>
-                                <header>
-                                    <h2 className="text-lg font-medium text-gray-900">
-                                        {t('store.myStoreTitle')}
-                                    </h2>
-                                    <p className="mt-1 text-sm text-gray-600">
-                                        {t('store.myStoreIntro')}
-                                    </p>
-                                </header>
+            <div className="space-y-5">
+                {status && (
+                    <p className="text-sm font-medium text-public-success">
+                        {status}
+                    </p>
+                )}
 
-                                {status && (
-                                    <div className="mt-4 text-sm font-medium text-green-600">
-                                        {status}
-                                    </div>
+                <form
+                    onSubmit={submit}
+                    className="space-y-5"
+                    encType="multipart/form-data"
+                >
+                    <SettingsGroup title={t('app.storeHub.groupIdentity')}>
+                        <div className="divide-y divide-public-border overflow-hidden rounded-public border border-public-border bg-public-elevated">
+                            {canEditSensitive && (
+                                <FieldBlock>
+                                    <InputLabel
+                                        htmlFor="name"
+                                        value={t('store.storeName')}
+                                    />
+                                    <TextInput
+                                        id="name"
+                                        className="mt-1.5 block w-full"
+                                        value={data.name}
+                                        onChange={(e) =>
+                                            setData('name', e.target.value)
+                                        }
+                                        required
+                                    />
+                                    <InputError
+                                        className="mt-1.5"
+                                        message={errorMessage(errors.name)}
+                                    />
+                                </FieldBlock>
+                            )}
+
+                            <FieldBlock>
+                                <InputLabel value={t('store.storeLogo')} />
+                                <p className="mt-0.5 text-xs text-public-muted">
+                                    {t('store.logoHelp')}
+                                </p>
+                                {previewLogo && (
+                                    <img
+                                        src={previewLogo}
+                                        alt={t('store.storeLogo')}
+                                        className="mt-2 h-14 w-14 rounded-lg object-cover ring-1 ring-public-border"
+                                    />
                                 )}
-
-                                <form
-                                    onSubmit={submit}
-                                    className="mt-6 space-y-6"
-                                    encType="multipart/form-data"
-                                >
-                                    {canEditSensitive && (
-                                        <div>
-                                            <InputLabel
-                                                htmlFor="name"
-                                                value={t('store.storeName')}
-                                            />
-                                            <TextInput
-                                                id="name"
-                                                className="mt-1 block w-full"
-                                                value={data.name}
-                                                onChange={(e) =>
-                                                    setData('name', e.target.value)
-                                                }
-                                                required
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={errorMessage(errors.name)}
-                                            />
-                                        </div>
-                                    )}
-
-                                    <div>
-                                        <InputLabel value={t('store.storeLogo')} />
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {t('store.logoHelp')}
-                                        </p>
-                                        {previewLogo && (
-                                            <img
-                                                src={previewLogo}
-                                                alt={t('store.storeLogo')}
-                                                className="mt-3 h-20 w-20 rounded-lg object-cover ring-1 ring-gray-200"
-                                            />
-                                        )}
-                                        <div
-                                            className={`mt-3 rounded-lg border-2 border-dashed p-6 text-center text-sm ${
-                                                dragOver
-                                                    ? 'border-indigo-500 bg-indigo-50'
-                                                    : 'border-gray-300 bg-gray-50'
-                                            }`}
-                                            onDragOver={(e) => {
-                                                e.preventDefault();
-                                                setDragOver(true);
-                                            }}
-                                            onDragLeave={() => setDragOver(false)}
-                                            onDrop={(e) => {
-                                                e.preventDefault();
-                                                setDragOver(false);
-                                                const file =
-                                                    e.dataTransfer.files?.[0] ??
-                                                    null;
-                                                setLogoFile(file);
-                                            }}
-                                        >
-                                            <p className="text-gray-700">
-                                                {t('store.logoDrop')}
-                                            </p>
-                                            <p className="mt-1 text-xs text-gray-500">
-                                                {t('store.logoRules')}
-                                            </p>
-                                            <button
-                                                type="button"
-                                                className="mt-3 text-sm font-medium text-indigo-600 hover:underline"
-                                                onClick={() =>
-                                                    logoInput.current?.click()
-                                                }
-                                            >
-                                                {t('store.chooseLogo')}
-                                            </button>
-                                            <input
-                                                id="logo"
-                                                ref={logoInput}
-                                                type="file"
-                                                accept="image/jpeg,image/png,image/webp"
-                                                className="hidden"
-                                                onChange={(e) =>
-                                                    setLogoFile(
-                                                        e.target.files?.[0] ??
-                                                            null,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                        {(store.has_logo || previewLogo) && (
-                                            <button
-                                                type="button"
-                                                className="mt-2 text-sm text-red-600 hover:underline"
-                                                onClick={() => {
-                                                    setLogoFile(null);
-                                                    setData('remove_logo', true);
-                                                    if (logoInput.current) {
-                                                        logoInput.current.value =
-                                                            '';
-                                                    }
-                                                }}
-                                            >
-                                                {t('store.removeLogo')}
-                                            </button>
-                                        )}
-                                        <InputError
-                                            className="mt-2"
-                                            message={errorMessage(errors.logo)}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <InputLabel value={t('store.storeLink')} />
-                                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                                            <TextInput
-                                                className="block w-full flex-1"
-                                                value={storeUrl}
-                                                readOnly
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={copyLink}
-                                                className="rounded-md border border-gray-300 px-3 py-2 text-sm text-gray-700 hover:bg-gray-50"
-                                            >
-                                                {copied
-                                                    ? t('store.linkCopied')
-                                                    : t('store.copyLink')}
-                                            </button>
-                                        </div>
-                                        {canEditSensitive && !editingLink && (
-                                            <button
-                                                type="button"
-                                                className="mt-2 text-sm text-indigo-600 hover:underline"
-                                                onClick={beginChangeLink}
-                                            >
-                                                {t('store.changeStoreLink')}
-                                            </button>
-                                        )}
-                                        {canEditSensitive && editingLink && (
-                                            <div className="mt-3">
-                                                <InputLabel
-                                                    htmlFor="store_link_segment"
-                                                    value={t(
-                                                        'store.storeLinkSegment',
-                                                    )}
-                                                />
-                                                <TextInput
-                                                    id="store_link_segment"
-                                                    className="mt-1 block w-full"
-                                                    value={data.slug}
-                                                    onChange={(e) =>
-                                                        setData(
-                                                            'slug',
-                                                            e.target.value,
-                                                        )
-                                                    }
-                                                    required
-                                                />
-                                                <p className="mt-1 text-xs text-amber-700">
-                                                    {t('store.linkChangeWarning')}
-                                                </p>
-                                                <InputError
-                                                    className="mt-2"
-                                                    message={errorMessage(
-                                                        errors.slug,
-                                                    )}
-                                                />
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div>
-                                        <InputLabel
-                                            htmlFor="description"
-                                            value={t('store.aboutStore')}
-                                        />
-                                        <textarea
-                                            id="description"
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                            rows={4}
-                                            value={data.description}
-                                            placeholder={t(
-                                                'store.aboutPlaceholder',
-                                            )}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'description',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        />
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {t('store.aboutHelp')}
-                                        </p>
-                                        <InputError
-                                            className="mt-2"
-                                            message={errorMessage(
-                                                errors.description,
-                                            )}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <InputLabel
-                                            htmlFor="primary_color"
-                                            value={t('store.storeColor')}
-                                        />
-                                        <div className="mt-2 flex flex-wrap items-center gap-3">
-                                            <input
-                                                id="primary_color"
-                                                type="color"
-                                                className="h-10 w-14 cursor-pointer rounded border border-gray-300 bg-white p-1"
-                                                value={
-                                                    /^#([A-Fa-f0-9]{6})$/.test(
-                                                        data.primary_color,
-                                                    )
-                                                        ? data.primary_color
-                                                        : '#0F766E'
-                                                }
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'primary_color',
-                                                        e.target.value.toUpperCase(),
-                                                    )
-                                                }
-                                            />
-                                            <TextInput
-                                                className="block w-36"
-                                                value={data.primary_color}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'primary_color',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                            />
-                                        </div>
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {t('store.colorHelp')}
-                                        </p>
-                                        <InputError
-                                            className="mt-2"
-                                            message={errorMessage(
-                                                errors.primary_color,
-                                            )}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <InputLabel
-                                            htmlFor="default_language"
-                                            value={t('store.storeLanguage')}
-                                        />
-                                        <select
-                                            id="default_language"
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                                            value={data.default_language}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'default_language',
-                                                    e.target.value,
-                                                )
-                                            }
-                                        >
-                                            <option value="fa">
-                                                {t('common.persian')}
-                                            </option>
-                                            <option value="en">
-                                                {t('common.english')}
-                                            </option>
-                                        </select>
-                                        <InputError
-                                            className="mt-2"
-                                            message={errorMessage(
-                                                errors.default_language,
-                                            )}
-                                        />
-                                    </div>
-
-                                    <div>
-                                        <InputLabel
-                                            htmlFor="price_display_unit"
-                                            value={t('store.storeCurrency')}
-                                        />
-                                        <select
-                                            id="price_display_unit"
-                                            className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
-                                            value={data.price_display_unit}
-                                            onChange={(e) =>
-                                                setData(
-                                                    'price_display_unit',
-                                                    e.target.value as
-                                                        | 'rial'
-                                                        | 'toman',
-                                                )
-                                            }
-                                        >
-                                            <option value="toman">
-                                                {t('common.toman')}
-                                            </option>
-                                            <option value="rial">
-                                                {t('common.irr')}
-                                            </option>
-                                        </select>
-                                        <p className="mt-1 text-xs text-gray-500">
-                                            {t('store.currencyHelp')}
-                                        </p>
-                                        <InputError
-                                            className="mt-2"
-                                            message={errorMessage(
-                                                errors.price_display_unit,
-                                            )}
-                                        />
-                                    </div>
-
-                                    <div className="space-y-4 rounded-lg border border-gray-100 p-4">
-                                        <h3 className="text-sm font-semibold text-gray-900">
-                                            {t('store.contactTitle')}
-                                        </h3>
-                                        <p className="text-xs text-gray-500">
-                                            {t('store.contactHelp')}
-                                        </p>
-                                        <div>
-                                            <InputLabel
-                                                htmlFor="support_phone"
-                                                value={t('store.supportPhone')}
-                                            />
-                                            <TextInput
-                                                id="support_phone"
-                                                className="mt-1 block w-full"
-                                                value={data.support_phone}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'support_phone',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="0912..."
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={errorMessage(
-                                                    errors.support_phone,
-                                                )}
-                                            />
-                                        </div>
-                                        <div>
-                                            <InputLabel
-                                                htmlFor="contact_telegram"
-                                                value={t('store.telegramUsername')}
-                                            />
-                                            <TextInput
-                                                id="contact_telegram"
-                                                className="mt-1 block w-full"
-                                                value={data.contact_telegram}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'contact_telegram',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="@mystore"
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={errorMessage(
-                                                    errors.contact_telegram,
-                                                )}
-                                            />
-                                        </div>
-                                        <div>
-                                            <InputLabel
-                                                htmlFor="contact_instagram"
-                                                value={t(
-                                                    'store.instagramUsername',
-                                                )}
-                                            />
-                                            <TextInput
-                                                id="contact_instagram"
-                                                className="mt-1 block w-full"
-                                                value={data.contact_instagram}
-                                                onChange={(e) =>
-                                                    setData(
-                                                        'contact_instagram',
-                                                        e.target.value,
-                                                    )
-                                                }
-                                                placeholder="@mystore"
-                                            />
-                                            <InputError
-                                                className="mt-2"
-                                                message={errorMessage(
-                                                    errors.contact_instagram,
-                                                )}
-                                            />
-                                        </div>
-                                    </div>
-
-                                    <div className="flex items-center gap-4">
-                                        <PrimaryButton disabled={processing}>
-                                            {t('common.save')}
-                                        </PrimaryButton>
-                                        {recentlySuccessful && (
-                                            <p className="text-sm text-gray-600">
-                                                {t('common.saved')}
-                                            </p>
-                                        )}
-                                    </div>
-                                </form>
-                            </section>
-                        </div>
-
-                        <aside className="lg:sticky lg:top-6 lg:self-start">
-                            <div className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
                                 <div
-                                    className="px-4 py-3 text-sm font-semibold"
-                                    style={{
-                                        backgroundColor:
-                                            data.primary_color || '#0F766E',
-                                        color: buttonText,
+                                    className={`mt-2 rounded-public border-2 border-dashed p-4 text-center text-sm ${
+                                        dragOver
+                                            ? 'border-public-primary bg-public-soft'
+                                            : 'border-public-border bg-public-overlay'
+                                    }`}
+                                    onDragOver={(e) => {
+                                        e.preventDefault();
+                                        setDragOver(true);
+                                    }}
+                                    onDragLeave={() => setDragOver(false)}
+                                    onDrop={(e) => {
+                                        e.preventDefault();
+                                        setDragOver(false);
+                                        const file =
+                                            e.dataTransfer.files?.[0] ?? null;
+                                        setLogoFile(file);
                                     }}
                                 >
-                                    {t('store.previewTitle')}
+                                    <p className="text-public-fg">
+                                        {t('store.logoDrop')}
+                                    </p>
+                                    <p className="mt-0.5 text-xs text-public-muted">
+                                        {t('store.logoRules')}
+                                    </p>
+                                    <button
+                                        type="button"
+                                        className="mt-2 text-sm font-medium text-public-primary hover:text-public-primary-hover"
+                                        onClick={() =>
+                                            logoInput.current?.click()
+                                        }
+                                    >
+                                        {t('store.chooseLogo')}
+                                    </button>
+                                    <input
+                                        id="logo"
+                                        ref={logoInput}
+                                        type="file"
+                                        accept="image/jpeg,image/png,image/webp"
+                                        className="hidden"
+                                        onChange={(e) =>
+                                            setLogoFile(
+                                                e.target.files?.[0] ?? null,
+                                            )
+                                        }
+                                    />
                                 </div>
-                                <div className="space-y-4 p-4">
-                                    <div className="flex items-center gap-3">
-                                        {previewLogo ? (
-                                            <img
-                                                src={previewLogo}
-                                                alt=""
-                                                className="h-14 w-14 rounded-lg object-cover"
-                                            />
-                                        ) : (
-                                            <div className="flex h-14 w-14 items-center justify-center rounded-lg bg-gray-100 text-xs text-gray-400">
-                                                {t('store.noLogo')}
-                                            </div>
-                                        )}
-                                        <div>
-                                            <p className="font-semibold text-gray-900">
-                                                {data.name ||
-                                                    t('store.previewUntitled')}
-                                            </p>
-                                            <p className="text-xs text-gray-500 break-all">
-                                                {storeUrl}
-                                            </p>
+                                {(store.has_logo || previewLogo) && (
+                                    <button
+                                        type="button"
+                                        className="mt-2 text-sm text-public-danger hover:underline"
+                                        onClick={() => {
+                                            setLogoFile(null);
+                                            setData('remove_logo', true);
+                                            if (logoInput.current) {
+                                                logoInput.current.value = '';
+                                            }
+                                        }}
+                                    >
+                                        {t('store.removeLogo')}
+                                    </button>
+                                )}
+                                <InputError
+                                    className="mt-1.5"
+                                    message={errorMessage(errors.logo)}
+                                />
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <InputLabel value={t('store.storeLink')} />
+                                <div className="mt-1.5 flex flex-wrap items-center gap-2">
+                                    <TextInput
+                                        className="block min-w-0 flex-1"
+                                        value={storeUrl}
+                                        readOnly
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={copyLink}
+                                        className="min-h-10 shrink-0 rounded-xl border border-public-border px-3 py-2 text-sm text-public-fg transition hover:bg-public-overlay"
+                                    >
+                                        {copied
+                                            ? t('store.linkCopied')
+                                            : t('store.copyLink')}
+                                    </button>
+                                </div>
+                                {canEditSensitive && !editingLink && (
+                                    <button
+                                        type="button"
+                                        className="mt-2 text-sm text-public-primary hover:text-public-primary-hover"
+                                        onClick={beginChangeLink}
+                                    >
+                                        {t('store.changeStoreLink')}
+                                    </button>
+                                )}
+                                {canEditSensitive && editingLink && (
+                                    <div className="mt-2">
+                                        <InputLabel
+                                            htmlFor="store_link_segment"
+                                            value={t('store.storeLinkSegment')}
+                                        />
+                                        <TextInput
+                                            id="store_link_segment"
+                                            className="mt-1.5 block w-full"
+                                            value={data.slug}
+                                            onChange={(e) =>
+                                                setData('slug', e.target.value)
+                                            }
+                                            required
+                                        />
+                                        <p className="mt-1 text-xs text-public-danger">
+                                            {t('store.linkChangeWarning')}
+                                        </p>
+                                        <InputError
+                                            className="mt-1.5"
+                                            message={errorMessage(errors.slug)}
+                                        />
+                                    </div>
+                                )}
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <InputLabel
+                                    htmlFor="description"
+                                    value={t('store.aboutStore')}
+                                />
+                                <textarea
+                                    id="description"
+                                    className="mt-1.5 block w-full rounded-public border-public-border bg-public-elevated text-public-fg shadow-sm focus:border-public-primary focus:ring-public-ring"
+                                    rows={3}
+                                    value={data.description}
+                                    placeholder={t('store.aboutPlaceholder')}
+                                    onChange={(e) =>
+                                        setData('description', e.target.value)
+                                    }
+                                />
+                                <p className="mt-0.5 text-xs text-public-muted">
+                                    {t('store.aboutHelp')}
+                                </p>
+                                <InputError
+                                    className="mt-1.5"
+                                    message={errorMessage(errors.description)}
+                                />
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <p className="text-sm font-medium text-public-fg">
+                                    {t('store.contactTitle')}
+                                </p>
+                                <p className="mt-0.5 text-xs text-public-muted">
+                                    {t('store.contactHelp')}
+                                </p>
+                                <div className="mt-3 space-y-3">
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="support_phone"
+                                            value={t('store.supportPhone')}
+                                        />
+                                        <TextInput
+                                            id="support_phone"
+                                            className="mt-1.5 block w-full"
+                                            value={data.support_phone}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'support_phone',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="0912..."
+                                        />
+                                        <InputError
+                                            className="mt-1.5"
+                                            message={errorMessage(
+                                                errors.support_phone,
+                                            )}
+                                        />
+                                    </div>
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="contact_telegram"
+                                            value={t('store.telegramUsername')}
+                                        />
+                                        <TextInput
+                                            id="contact_telegram"
+                                            className="mt-1.5 block w-full"
+                                            value={data.contact_telegram}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'contact_telegram',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="@mystore"
+                                        />
+                                        <InputError
+                                            className="mt-1.5"
+                                            message={errorMessage(
+                                                errors.contact_telegram,
+                                            )}
+                                        />
+                                    </div>
+                                    <div>
+                                        <InputLabel
+                                            htmlFor="contact_instagram"
+                                            value={t('store.instagramUsername')}
+                                        />
+                                        <TextInput
+                                            id="contact_instagram"
+                                            className="mt-1.5 block w-full"
+                                            value={data.contact_instagram}
+                                            onChange={(e) =>
+                                                setData(
+                                                    'contact_instagram',
+                                                    e.target.value,
+                                                )
+                                            }
+                                            placeholder="@mystore"
+                                        />
+                                        <InputError
+                                            className="mt-1.5"
+                                            message={errorMessage(
+                                                errors.contact_instagram,
+                                            )}
+                                        />
+                                    </div>
+                                </div>
+                            </FieldBlock>
+                        </div>
+                    </SettingsGroup>
+
+                    <SettingsGroup title={t('app.storeHub.groupAppearance')}>
+                        <div className="divide-y divide-public-border overflow-hidden rounded-public border border-public-border bg-public-elevated">
+                            <FieldBlock>
+                                <InputLabel
+                                    htmlFor="primary_color"
+                                    value={t('store.storeColor')}
+                                />
+                                <div className="mt-1.5 flex flex-wrap items-center gap-3">
+                                    <input
+                                        id="primary_color"
+                                        type="color"
+                                        className="h-10 w-14 cursor-pointer rounded border border-public-border bg-public-elevated p-1"
+                                        value={
+                                            /^#([A-Fa-f0-9]{6})$/.test(
+                                                data.primary_color,
+                                            )
+                                                ? data.primary_color
+                                                : '#0F766E'
+                                        }
+                                        onChange={(e) =>
+                                            setData(
+                                                'primary_color',
+                                                e.target.value.toUpperCase(),
+                                            )
+                                        }
+                                    />
+                                    <TextInput
+                                        className="block w-36"
+                                        value={data.primary_color}
+                                        onChange={(e) =>
+                                            setData(
+                                                'primary_color',
+                                                e.target.value,
+                                            )
+                                        }
+                                    />
+                                </div>
+                                <p className="mt-0.5 text-xs text-public-muted">
+                                    {t('store.colorHelp')}
+                                </p>
+                                <InputError
+                                    className="mt-1.5"
+                                    message={errorMessage(errors.primary_color)}
+                                />
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <InputLabel
+                                    htmlFor="default_language"
+                                    value={t('store.storeLanguage')}
+                                />
+                                <select
+                                    id="default_language"
+                                    className="mt-1.5 block w-full rounded-public border-public-border bg-public-elevated text-public-fg"
+                                    value={data.default_language}
+                                    onChange={(e) =>
+                                        setData(
+                                            'default_language',
+                                            e.target.value,
+                                        )
+                                    }
+                                >
+                                    <option value="fa">
+                                        {t('common.persian')}
+                                    </option>
+                                    <option value="en">
+                                        {t('common.english')}
+                                    </option>
+                                </select>
+                                <InputError
+                                    className="mt-1.5"
+                                    message={errorMessage(
+                                        errors.default_language,
+                                    )}
+                                />
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <InputLabel
+                                    htmlFor="price_display_unit"
+                                    value={t('store.storeCurrency')}
+                                />
+                                <select
+                                    id="price_display_unit"
+                                    className="mt-1.5 block w-full rounded-public border-public-border bg-public-elevated text-public-fg"
+                                    value={data.price_display_unit}
+                                    onChange={(e) =>
+                                        setData(
+                                            'price_display_unit',
+                                            e.target.value as 'rial' | 'toman',
+                                        )
+                                    }
+                                >
+                                    <option value="toman">
+                                        {t('common.toman')}
+                                    </option>
+                                    <option value="rial">
+                                        {t('common.irr')}
+                                    </option>
+                                </select>
+                                <p className="mt-0.5 text-xs text-public-muted">
+                                    {t('store.currencyHelp')}
+                                </p>
+                                <InputError
+                                    className="mt-1.5"
+                                    message={errorMessage(
+                                        errors.price_display_unit,
+                                    )}
+                                />
+                            </FieldBlock>
+
+                            <FieldBlock>
+                                <div className="flex items-center gap-3">
+                                    {previewLogo ? (
+                                        <img
+                                            src={previewLogo}
+                                            alt=""
+                                            className="h-10 w-10 rounded-lg object-cover"
+                                        />
+                                    ) : (
+                                        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-public-overlay text-[10px] text-public-muted">
+                                            {t('store.noLogo')}
                                         </div>
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-sm font-medium text-public-fg">
+                                            {data.name ||
+                                                t('store.previewUntitled')}
+                                        </p>
+                                        <p className="truncate text-xs text-public-muted">
+                                            {storeUrl}
+                                        </p>
                                     </div>
-                                    <p className="text-sm text-gray-600 whitespace-pre-wrap">
-                                        {data.description ||
-                                            t('store.aboutPlaceholder')}
-                                    </p>
-                                    <p className="text-xs text-gray-500">
-                                        {t('store.previewCurrency')}:{' '}
-                                        {data.price_display_unit === 'rial'
-                                            ? t('common.irr')
-                                            : t('common.toman')}
-                                    </p>
-                                    <div className="flex flex-wrap gap-2">
-                                        <button
-                                            type="button"
-                                            className="rounded-md px-3 py-2 text-sm font-medium"
-                                            style={{
-                                                backgroundColor:
-                                                    data.primary_color ||
-                                                    '#0F766E',
-                                                color: buttonText,
-                                            }}
-                                        >
-                                            {t('store.previewBuyButton')}
-                                        </button>
-                                        <button
-                                            type="button"
-                                            className="rounded-md border px-3 py-2 text-sm font-medium"
-                                            style={{
-                                                borderColor:
-                                                    data.primary_color ||
-                                                    '#0F766E',
-                                                color:
-                                                    data.primary_color ||
-                                                    '#0F766E',
-                                            }}
-                                        >
-                                            {t('store.previewViewButton')}
-                                        </button>
-                                    </div>
+                                    <span
+                                        className="shrink-0 rounded-lg px-2.5 py-1 text-xs font-medium"
+                                        style={{
+                                            backgroundColor:
+                                                data.primary_color ||
+                                                '#0F766E',
+                                            color: buttonText,
+                                        }}
+                                    >
+                                        {t('store.previewBuyButton')}
+                                    </span>
                                 </div>
-                            </div>
-                        </aside>
+                            </FieldBlock>
+                        </div>
+                    </SettingsGroup>
+
+                    <div className="flex items-center gap-3 px-1">
+                        <PrimaryButton disabled={processing}>
+                            {t('common.save')}
+                        </PrimaryButton>
+                        {recentlySuccessful && (
+                            <p className="text-sm text-public-muted">
+                                {t('common.saved')}
+                            </p>
+                        )}
                     </div>
-                </div>
+                </form>
+
+                <SettingsGroup title={t('app.storeHub.groupTemplatesFeatures')}>
+                    <SettingsList
+                        items={[
+                            {
+                                href: route('store.templates.catalog'),
+                                label: t('app.storeHub.templates'),
+                                description: t('app.storeHub.templatesDesc'),
+                            },
+                            {
+                                href: route('store.features.catalog'),
+                                label: t('app.storeHub.features'),
+                                description: t('app.storeHub.featuresDesc'),
+                            },
+                            {
+                                href: route('store.entitlements.index'),
+                                label: t('app.storeHub.entitlements'),
+                                description: t('app.storeHub.entitlementsDesc'),
+                            },
+                        ]}
+                    />
+                </SettingsGroup>
+
+                <SettingsGroup title={t('app.storeHub.groupShipping')}>
+                    <SettingsList
+                        items={[
+                            {
+                                href: route('store.shipping.show'),
+                                label: t('app.storeHub.shipping'),
+                                description: t('app.storeHub.shippingDesc'),
+                            },
+                        ]}
+                    />
+                </SettingsGroup>
+
+                <SettingsGroup title={t('app.storeHub.groupBilling')}>
+                    <SettingsList
+                        items={[
+                            {
+                                href: route('store.billing.subscription'),
+                                label: t('app.storeHub.billing'),
+                                description: t('app.storeHub.billingDesc'),
+                            },
+                        ]}
+                    />
+                </SettingsGroup>
+
+                <SettingsGroup title={t('app.storeHub.groupReferrals')}>
+                    <SettingsList
+                        items={[
+                            {
+                                href: route('store.referrals.settings'),
+                                label: t('app.storeHub.referrals'),
+                                description: t('app.storeHub.referralsDesc'),
+                            },
+                        ]}
+                    />
+                </SettingsGroup>
             </div>
         </AuthenticatedLayout>
     );

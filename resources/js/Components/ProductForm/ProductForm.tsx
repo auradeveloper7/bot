@@ -56,6 +56,7 @@ type ProductFormValues = {
     base_price: number;
     compare_at_price: string | number;
     currency: string;
+    sku: string;
     stock_mode: string;
     stock_quantity: number;
     sort_order: number;
@@ -262,6 +263,12 @@ export default function ProductForm({
     const [primaryKey, setPrimaryKey] = useState(() =>
         resolvePrimaryKey(buildGalleryItems(existingImages), existingImages),
     );
+    const [structureConfirm, setStructureConfirm] = useState<
+        'to-variable' | 'to-simple' | null
+    >(null);
+    const [pendingStructure, setPendingStructure] = useState<string | null>(
+        null,
+    );
 
     const initialDisplay = {
         ...initial,
@@ -441,6 +448,7 @@ export default function ProductForm({
     const tabLabel = (tab: TabId) => t(`products.tabs.${tab}`);
 
     return (
+        <>
         <form onSubmit={submit} className="space-y-6">
             {backLink}
 
@@ -554,21 +562,52 @@ export default function ProductForm({
                                         id="product_structure"
                                         className="mt-1 block w-full rounded-md border-gray-300 shadow-sm"
                                         value={data.product_structure}
-                                        onChange={(e) =>
-                                            setData('product_structure', e.target.value)
-                                        }
+                                        onChange={(e) => {
+                                            const next = e.target.value;
+                                            if (next === data.product_structure) {
+                                                return;
+                                            }
+                                            if (
+                                                data.product_structure ===
+                                                    'simple' &&
+                                                next === 'variable'
+                                            ) {
+                                                setPendingStructure(next);
+                                                setStructureConfirm(
+                                                    'to-variable',
+                                                );
+                                                return;
+                                            }
+                                            if (
+                                                data.product_structure ===
+                                                    'variable' &&
+                                                next === 'simple'
+                                            ) {
+                                                setPendingStructure(next);
+                                                setStructureConfirm(
+                                                    'to-simple',
+                                                );
+                                                return;
+                                            }
+                                            setData('product_structure', next);
+                                        }}
                                     >
                                         <option value="simple">
                                             {t('enums.simple')}
                                         </option>
-                                        <option value="variable" disabled>
-                                            {t('enums.variable')} ({t('products.variableUnavailable')})
+                                        <option value="variable">
+                                            {t('enums.variable')}
                                         </option>
                                     </select>
                                     <InputError
                                         className="mt-2"
                                         message={errorMessage(errors.product_structure)}
                                     />
+                                    {data.product_structure === 'variable' && (
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            {t('products.variableStructureHint')}
+                                        </p>
+                                    )}
                                 </div>
                             </div>
 
@@ -724,7 +763,11 @@ export default function ProductForm({
                                 <div>
                                     <InputLabel
                                         htmlFor="base_price"
-                                        value={t('products.basePrice')}
+                                        value={
+                                            data.product_structure === 'variable'
+                                                ? t('products.basePriceFrom')
+                                                : t('products.basePrice')
+                                        }
                                     />
                                     <TextInput
                                         id="base_price"
@@ -739,6 +782,11 @@ export default function ProductForm({
                                         }
                                         required
                                     />
+                                    {data.product_structure === 'variable' && (
+                                        <p className="mt-1 text-xs text-gray-500">
+                                            {t('products.basePriceFromHint')}
+                                        </p>
+                                    )}
                                     <InputError
                                         className="mt-2"
                                         message={errorMessage(errors.base_price)}
@@ -800,6 +848,25 @@ export default function ProductForm({
 
                     {activeTab === 'inventory' && (
                         <div className="grid gap-4 sm:grid-cols-2">
+                            {data.product_structure === 'variable' ? (
+                                <div className="sm:col-span-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                                    {t('products.variableInventoryHint')}
+                                </div>
+                            ) : (
+                                <>
+                            <div className="sm:col-span-2">
+                                <InputLabel htmlFor="sku" value={t('products.sku')} />
+                                <TextInput
+                                    id="sku"
+                                    className="mt-1 block w-full"
+                                    value={data.sku}
+                                    onChange={(e) => setData('sku', e.target.value)}
+                                />
+                                <InputError
+                                    className="mt-2"
+                                    message={errorMessage(errors.sku)}
+                                />
+                            </div>
                             <div>
                                 <InputLabel
                                     htmlFor="stock_mode"
@@ -845,6 +912,8 @@ export default function ProductForm({
                                     message={errorMessage(errors.stock_quantity)}
                                 />
                             </div>
+                                </>
+                            )}
                         </div>
                     )}
 
@@ -932,5 +1001,63 @@ export default function ProductForm({
                 </div>
             </div>
         </form>
+
+            {structureConfirm && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                    <button
+                        type="button"
+                        className="absolute inset-0 bg-slate-900/40"
+                        aria-label="close"
+                        onClick={() => {
+                            setStructureConfirm(null);
+                            setPendingStructure(null);
+                        }}
+                    />
+                    <div className="relative z-10 w-full max-w-md rounded-2xl border border-gray-200 bg-white p-5 shadow-lg">
+                        <h3 className="mb-2 text-base font-bold text-gray-900">
+                            {structureConfirm === 'to-variable'
+                                ? t('products.structureToVariableTitle')
+                                : t('products.structureToSimpleTitle')}
+                        </h3>
+                        <p className="mb-4 text-sm text-gray-600 whitespace-pre-line">
+                            {structureConfirm === 'to-variable'
+                                ? t('products.structureToVariableBody')
+                                : t('products.structureToSimpleBody')}
+                        </p>
+                        <div className="flex justify-end gap-2">
+                            <button
+                                type="button"
+                                className="rounded-md border border-gray-300 px-3 py-2 text-sm"
+                                onClick={() => {
+                                    setStructureConfirm(null);
+                                    setPendingStructure(null);
+                                }}
+                            >
+                                {t('common.cancel')}
+                            </button>
+                            <button
+                                type="button"
+                                className="rounded-md bg-indigo-600 px-3 py-2 text-sm font-semibold text-white"
+                                onClick={() => {
+                                    if (pendingStructure) {
+                                        setData(
+                                            'product_structure',
+                                            pendingStructure,
+                                        );
+                                        if (pendingStructure === 'variable') {
+                                            setData('sku', '');
+                                        }
+                                    }
+                                    setStructureConfirm(null);
+                                    setPendingStructure(null);
+                                }}
+                            >
+                                {t('common.continue')}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+        </>
     );
 }

@@ -4,16 +4,19 @@ namespace Tests\Feature\Storefront;
 
 use App\Catalog\ProductCatalogService;
 use App\Enums\ProductStatus;
+use App\Enums\StockMode;
 use App\Enums\StoreStatus;
 use App\Enums\TelegramBotConnectionStatus;
+use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\Payment;
+use App\Models\Product;
 use App\Models\Store;
 use App\Models\TelegramBot;
 use App\Models\Template;
 use App\Models\User;
-use App\Storefront\StorefrontBootstrapService;
 use App\Shipping\ShippingService;
+use App\Storefront\StorefrontBootstrapService;
 use App\Telegram\MiniApp\TelegramWebAppDataValidator;
 use App\Templates\TemplateAssignmentService;
 use App\Tenancy\StoreProvisioningService;
@@ -166,7 +169,10 @@ class MiniAppStorefrontTest extends TestCase
 
         $this->get(route('miniapp.checkout', $store))->assertOk();
 
-        $this->post(route('miniapp.checkout.place', $store), ['notes' => 'Gift wrap'])
+        $this->post(route('miniapp.checkout.place', $store), [
+            'notes' => 'Gift wrap',
+            'mobile' => '09121234567',
+        ])
             ->assertRedirect();
 
         $order = Order::query()->where('store_id', $store->id)->firstOrFail();
@@ -200,7 +206,9 @@ class MiniAppStorefrontTest extends TestCase
             'product_id' => $productA->id,
             'quantity' => 1,
         ]);
-        $this->post(route('miniapp.checkout.place', $storeA));
+        $this->post(route('miniapp.checkout.place', $storeA), [
+            'mobile' => '09120001100',
+        ]);
         $orderA = Order::query()->where('store_id', $storeA->id)->firstOrFail();
 
         // Same Telegram user in store B cannot see store A order.
@@ -225,6 +233,226 @@ class MiniAppStorefrontTest extends TestCase
                 ->missing('products.0.storage_path')
                 ->missing('products.0.digital_files')
             );
+    }
+
+    public function test_catalog_search_filter_sort_pagination_and_isolation(): void
+    {
+        [$store, $token, $owner] = $this->activeStoreWithOwner('Catalog Shop', '111000111:AAHcatA_storefrontxxxx');
+        [$storeB, $tokenB, $ownerB] = $this->activeStoreWithOwner('Other Catalog', '222000222:AAHcatB_storefrontxxxx');
+
+        $catA = $this->catalog->createCategory($owner, ['name' => 'Mugs', 'slug' => 'mugs']);
+        $catB = $this->catalog->createCategory($ownerB, ['name' => 'Foreign', 'slug' => 'foreign']);
+
+        $cheap = $this->createPublishedProduct($owner, $store, 'Alpha Mug', 'alpha-mug', 10000);
+        $pricey = $this->createPublishedProduct($owner, $store, 'Beta Mug', 'beta-mug', 50000);
+        $other = $this->createPublishedProduct($owner, $store, 'Tea Pot', 'tea-pot', 30000);
+        $this->createPublishedProduct($ownerB, $storeB, 'Foreign Item', 'foreign-item', 1000);
+
+        $cheap->category_id = $catA->id;
+        $cheap->short_description = 'ceramic cup';
+        $cheap->save();
+        $pricey->category_id = $catA->id;
+        $pricey->save();
+        $other->category_id = null;
+        $other->save();
+
+        $this->openSession($store, $token, 101);
+
+        $this->get(route('miniapp.catalog', ['store' => $store, 'q' => 'ceramic']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->component('MiniApp/Catalog')
+                ->has('products', 1)
+                ->where('products.0.slug', 'alpha-mug')
+                ->where('filters.q', 'ceramic')
+            );
+
+        $this->get(route('miniapp.catalog', ['store' => $store, 'category' => 'mugs']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('products', 2)
+                ->where('filters.category', 'mugs')
+                ->has('categories', 1)
+                ->where('categories.0.slug', 'mugs')
+            );
+
+        $this->get(route('miniapp.catalog', ['store' => $store, 'category' => 'foreign']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('filters.category', null)
+            );
+
+        $this->get(route('miniapp.catalog', ['store' => $store, 'sort' => 'price_asc']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('products.0.slug', 'alpha-mug')
+                ->where('filters.sort', 'price_asc')
+            );
+
+        $this->get(route('miniapp.catalog', ['store' => $store, 'sort' => 'price_desc']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('products.0.slug', 'beta-mug')
+            );
+
+        $this->get(route('miniapp.home', $store))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->has('categories', 1)
+                ->where('categories.0.slug', 'mugs')
+                ->has('account.name')
+            );
+
+        $this->assertNotSame($catB->store_id, $store->id);
+        $this->assertDatabaseMissing('product_categories', [
+            'store_id' => $store->id,
+            'slug' => 'foreign',
+        ]);
+    }
+
+    public function test_cart_quantity_clear_badge_and_stock_error(): void
+    {
+        [$store, $token, $owner] = $this->activeStoreWithOwner('Cart Shop', '111000111:AAHcartA_storefrontxxx');
+        [$storeB] = $this->activeStoreWithBot('Cart B', '222000222:AAHcartB_storefrontxxx');
+        $product = $this->createPublishedProduct($owner, $store, 'Limited', 'limited', 15000);
+        $product->stock_quantity = 2;
+        $product->save();
+
+        $this->openSession($store, $token, 202);
+
+        $this->post(route('miniapp.cart.items.store', $store), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect(route('miniapp.cart', $store));
+
+        $this->get(route('miniapp.cart', $store))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('cart.item_count', 1)
+                ->where('miniapp.cart_item_count', 1)
+            );
+
+        $itemId = (int) CartItem::query()->firstOrFail()->id;
+
+        $this->put(route('miniapp.cart.items.update', [$store, $itemId]), [
+            'quantity' => 2,
+        ])->assertRedirect(route('miniapp.cart', $store));
+
+        $this->get(route('miniapp.cart', $store))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('cart.item_count', 2)
+                ->where('miniapp.cart_item_count', 2)
+            );
+
+        $this->from(route('miniapp.cart', $store))
+            ->put(route('miniapp.cart.items.update', [$store, $itemId]), [
+                'quantity' => 5,
+            ])
+            ->assertRedirect(route('miniapp.cart', $store))
+            ->assertSessionHasErrors('quantity');
+
+        $this->delete(route('miniapp.cart.clear', $store))
+            ->assertRedirect(route('miniapp.cart', $store));
+
+        $this->get(route('miniapp.cart', $store))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('cart.item_count', 0)
+                ->where('miniapp.cart_item_count', 0)
+            );
+
+        $this->post(route('miniapp.cart.items.store', $storeB), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect(route('miniapp.boot', $storeB));
+    }
+
+    public function test_product_max_quantity_and_unpublished_denied(): void
+    {
+        [$store, $token, $owner] = $this->activeStoreWithOwner('Qty Shop', '111000111:AAHqtyA_storefrontxxxx');
+        $finite = $this->createPublishedProduct($owner, $store, 'Finite', 'finite-p', 1000);
+        $finite->stock_mode = StockMode::Finite;
+        $finite->stock_quantity = 3;
+        $finite->sku = 'SKU-FIN';
+        $finite->save();
+
+        $unlimited = $this->createPublishedProduct($owner, $store, 'Unlimited', 'unlimited-p', 2000);
+        $unlimited->stock_mode = StockMode::Unlimited;
+        $unlimited->stock_quantity = null;
+        $unlimited->save();
+
+        $manual = $this->createPublishedProduct($owner, $store, 'Manual', 'manual-p', 3000);
+        $manual->stock_mode = StockMode::Manual;
+        $manual->stock_quantity = 7;
+        $manual->save();
+
+        $draft = $this->catalog->create($owner, [
+            'name' => 'Draft',
+            'slug' => 'draft-p',
+            'product_type' => 'physical',
+            'product_structure' => 'simple',
+            'base_price' => 1000,
+            'currency' => 'IRR',
+            'stock_mode' => 'finite',
+            'stock_quantity' => 5,
+        ]);
+
+        $this->openSession($store, $token, 303);
+
+        $this->get(route('miniapp.products.show', [$store, 'finite-p']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('product.max_quantity', 3)
+                ->where('product.sku', 'SKU-FIN')
+            );
+
+        $this->get(route('miniapp.products.show', [$store, 'unlimited-p']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('product.max_quantity', 99)
+            );
+
+        $this->get(route('miniapp.products.show', [$store, 'manual-p']))
+            ->assertOk()
+            ->assertInertia(fn ($page) => $page
+                ->where('product.max_quantity', 7)
+            );
+
+        $this->get(route('miniapp.products.show', [$store, 'draft-p']))->assertNotFound();
+        $this->assertSame(ProductStatus::Draft, $draft->status);
+    }
+
+    public function test_checkout_requires_valid_mobile_and_redirects_to_payment(): void
+    {
+        [$store, $token, $owner] = $this->activeStoreWithOwner('Checkout Shop', '111000111:AAHchkA_storefrontxxxx');
+        $product = $this->createPublishedProduct($owner, $store, 'Item', 'chk-item', 12000);
+        $this->enableFreeShipping($store);
+        $this->openSession($store, $token, 404);
+
+        $this->post(route('miniapp.cart.items.store', $store), [
+            'product_id' => $product->id,
+            'quantity' => 1,
+        ])->assertRedirect();
+
+        $this->from(route('miniapp.checkout', $store))
+            ->post(route('miniapp.checkout.place', $store), [
+                'mobile' => '12345',
+            ])
+            ->assertRedirect(route('miniapp.checkout', $store))
+            ->assertSessionHasErrors('mobile');
+
+        $response = $this->post(route('miniapp.checkout.place', $store), [
+            'mobile' => '09123334455',
+        ]);
+
+        $order = Order::query()->where('store_id', $store->id)->firstOrFail();
+        $this->assertSame('09123334455', auth()->user()->fresh()->mobile);
+        $response->assertRedirect(route('miniapp.orders.pay', [
+            'store' => $store,
+            'orderNumber' => $order->order_number,
+        ]));
+        $this->get(route('miniapp.orders.pay', [$store, $order->order_number]))->assertOk();
     }
 
     /**
@@ -288,7 +516,7 @@ class MiniAppStorefrontTest extends TestCase
         string $name,
         string $slug,
         int $price,
-    ): \App\Models\Product {
+    ): Product {
         $product = $this->catalog->create($owner, [
             'name' => $name,
             'slug' => $slug,
@@ -303,7 +531,7 @@ class MiniAppStorefrontTest extends TestCase
         return $this->catalog->publish($owner, $product);
     }
 
-    private function enableFreeShipping(\App\Models\Store $store): void
+    private function enableFreeShipping(Store $store): void
     {
         $this->shipping->upsertForStore($store, [
             'method' => 'free_shipping',
