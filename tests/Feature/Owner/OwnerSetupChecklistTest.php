@@ -297,7 +297,7 @@ class OwnerSetupChecklistTest extends TestCase
         // Platform admins are not store owners; dashboard redirects to onboarding — no checklist leak.
         $this->actingAs($admin)
             ->get(route('owner.dashboard'))
-            ->assertRedirect(route('owner.onboarding'));
+            ->assertRedirect(route('owner.setup.show', ['step' => 'store']));
     }
 
     public function test_ready_becomes_incomplete_when_store_closes_or_bot_disconnects(): void

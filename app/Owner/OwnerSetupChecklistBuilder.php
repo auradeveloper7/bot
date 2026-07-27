@@ -51,17 +51,19 @@ final class OwnerSetupChecklistBuilder
             return null;
         }
 
+        $flags = $this->completionFlags($store);
+
         $steps = [
-            $this->step('store', $this->isStoreCreated($store), route('owner.dashboard', absolute: false)),
-            $this->step('billing', $this->hasActiveBilling($store), route('store.billing.trial', absolute: false)),
-            $this->step('template', $this->hasActiveTemplate($store), route('store.templates.catalog', absolute: false)),
-            $this->step('settings', $this->hasCoreSettings($store), route('owner.settings.edit', absolute: false)),
-            $this->step('card', CardToCardDestination::storeIsConfigured($store), route('owner.settings.edit', absolute: false)),
-            $this->step('bot', $this->hasConnectedBot($store), route('owner.telegram-bot.show', absolute: false)),
-            $this->step('telegram_ready', $this->hasTelegramReady($store), route('owner.telegram-bot.show', absolute: false)),
-            $this->step('category', $this->hasCategory($store), route('owner.categories.index', absolute: false)),
-            $this->step('product', $this->hasSellableProduct($store), route('owner.products.index', absolute: false)),
-            $this->step('store_open', $store->status === StoreStatus::Active, route('owner.settings.edit', absolute: false)),
+            $this->step('store', $flags['store'], route('owner.dashboard', absolute: false)),
+            $this->step('billing', $flags['billing'], route('store.billing.trial', absolute: false)),
+            $this->step('template', $flags['template'], route('store.templates.catalog', absolute: false)),
+            $this->step('settings', $flags['settings'], route('owner.settings.edit', absolute: false)),
+            $this->step('card', $flags['card'], route('owner.settings.edit', absolute: false)),
+            $this->step('bot', $flags['bot'], route('owner.telegram-bot.show', absolute: false)),
+            $this->step('telegram_ready', $flags['telegram_ready'], route('owner.telegram-bot.show', absolute: false)),
+            $this->step('category', $flags['category'], route('owner.categories.index', absolute: false)),
+            $this->step('product', $flags['product'], route('owner.products.index', absolute: false)),
+            $this->step('store_open', $flags['store_open'], route('owner.settings.edit', absolute: false)),
         ];
 
         $completed = count(array_filter($steps, fn (array $step): bool => $step['complete']));
@@ -84,6 +86,38 @@ final class OwnerSetupChecklistBuilder
             'percent' => $percent,
             'next_step_key' => $next,
             'steps' => $steps,
+        ];
+    }
+
+    /**
+     * Live completion flags derived from store data (shared with setup wizard).
+     *
+     * @return array{
+     *     store: bool,
+     *     billing: bool,
+     *     template: bool,
+     *     settings: bool,
+     *     card: bool,
+     *     bot: bool,
+     *     telegram_ready: bool,
+     *     category: bool,
+     *     product: bool,
+     *     store_open: bool
+     * }
+     */
+    public function completionFlags(Store $store): array
+    {
+        return [
+            'store' => $this->isStoreCreated($store),
+            'billing' => $this->hasActiveBilling($store),
+            'template' => $this->hasActiveTemplate($store),
+            'settings' => $this->hasCoreSettings($store),
+            'card' => CardToCardDestination::storeIsConfigured($store),
+            'bot' => $this->hasConnectedBot($store),
+            'telegram_ready' => $this->hasTelegramReady($store),
+            'category' => $this->hasCategory($store),
+            'product' => $this->hasSellableProduct($store),
+            'store_open' => $store->status === StoreStatus::Active,
         ];
     }
 
